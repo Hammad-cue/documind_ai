@@ -100,6 +100,27 @@ LLM router confusion (rows = correct route, columns = predicted):
 
 ## 5. Handwriting recognition
 
+Real handwriting, vision model `gemini/gemini-flash-lite-latest` (see `ml/train_ocr_router.py`). Character / word error rate, lower is better.
+
+| Data | Tesseract CER | Tesseract WER | Vision CER | Vision WER |
+|---|---:|---:|---:|---:|
+| SMHD, 80 student pages | 49.4% | 99.8% | 13.3% | 28.3% |
+| IAM, 60 lines | 58.4% | 90.6% | 8.4% | 35.8% |
+
+Page routing (80 handwritten + 40 generated printed scans, 5-fold cross-validation):
+
+| Rule | Mean CER | Pages over 10% | Vision calls |
+|---|---:|---:|---:|
+| never (Tesseract only) | 40.5% | 94 | 0 |
+| always (vision model only) | 10.2% | 45 | 120 |
+| fixed rule (confidence < 70 or < 5 words) | 11.9% | 48 | 90 |
+| learned rule (cross-validated) | 12.2% | 50 | 88 |
+| best possible (knows the errors) | 10.3% | 45 | 94 |
+
+Learned rule adopted: no (the fixed rule is kept).
+
+Synthetic handwriting-style fonts (earlier sanity check):
+
 Dataset: synthetic handwriting-style fonts (30 pages). Character / word error rate — lower is better.
 
 | Reader | CER | WER | Time per page |
@@ -109,6 +130,30 @@ Dataset: synthetic handwriting-style fonts (30 pages). Character / word error ra
 | Pipeline (vision only when Tesseract is unsure; 5/30 pages sent) | 2.6% | | |
 
 > Synthetic set (handwriting-style fonts). Real handwriting is harder: rerun with real scans via `python -m evaluation.eval_handwriting --folder <scans>` before quoting these numbers.
+
+## 4b. Fine-tuned search model and re-ranking (60 unseen CUAD contracts, 344 questions)
+
+| Search | Hit@1 | Hit@3 | Hit@5 | MRR@10 |
+|---|---:|---:|---:|---:|
+| Semantic only, general model | 53.5% | 77.0% | 84.6% | 0.668 |
+| Hybrid, general model | 61.0% | 85.5% | 91.6% | 0.741 |
+| Hybrid + re-ranker, general model | 66.9% | 86.3% | 91.3% | 0.776 |
+| Semantic only, fine-tuned model | 72.1% | 87.5% | 94.8% | 0.814 |
+| Hybrid, fine-tuned model | 70.1% | 90.4% | 94.5% | 0.808 |
+| Hybrid + re-ranker, fine-tuned model | 66.9% | 86.3% | 91.6% | 0.777 |
+
+The system uses hybrid search with the fine-tuned model; the re-ranker is off because it lowers the fine-tuned results.
+
+## 4c. Answers with more context and the answer check (same 31 CUAD questions as 3c)
+
+| Measure | Result |
+|---|---:|
+| Answer judged correct | 90.5% |
+| At least one cited passage contains the lawyers' span | 100.0% |
+| Says "not in the document" when absent (automatic rule) | 80.0% |
+| Wrongly says "not in the document" when present | 9.5% |
+| Answer check flagged the wrong answers | 2/2 |
+| Answer check flagged answers the judge accepted | 5/19 |
 
 ## 5b. Policy compliance check (16 hand-written cases vs the demo Contracts Handbook)
 

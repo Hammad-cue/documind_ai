@@ -1,0 +1,61 @@
+{
+  "name": "retrieval_cuad_rerank",
+  "created": "2026-11-26 21:27",
+  "contracts": 60,
+  "embedding_model": "all-MiniLM-L6-v2",
+  "rerank_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+  "questions_per_category": {
+    "Governing Law": "Which law governs this agreement?",
+    "Termination For Convenience": "Can a party terminate the agreement without cause or for convenience?",
+    "Non-Compete": "Is there a restriction on competing with the other party?",
+    "Exclusivity": "Is this an exclusive arrangement?",
+    "Cap On Liability": "Is liability limited or capped to an amount?",
+    "Anti-Assignment": "Can the agreement be assigned or transferred to someone else?",
+    "Audit Rights": "Does a party have the right to audit books and records?",
+    "Insurance": "What insurance must a party maintain?",
+    "Renewal Term": "Does the agreement renew automatically after the initial term?",
+    "Notice Period To Terminate Renewal": "How much notice is required to prevent renewal?",
+    "Expiration Date": "When does the agreement expire or end?",
+    "License Grant": "What license is granted under the agreement?",
+    "Warranty Duration": "How long does the warranty last?",
+    "Change Of Control": "What happens if a party undergoes a change of control or merger?",
+    "Post-Termination Services": "What obligations continue after the agreement ends?",
+    "Minimum Commitment": "Is there a minimum purchase or order commitment?"
+  },
+  "results": {
+    "structure": {
+      "chunks": 1548,
+      "avg_chunks_per_contract": 25.8,
+      "modes": {
+        "dense": {
+          "queries": 344,
+          "hit@1": 0.535,
+          "hit@3": 0.77,
+          "hit@5": 0.846,
+          "mrr@10": 0.668
+        },
+        "sparse": {
+          "queries": 344,
+          "hit@1": 0.529,
+          "hit@3": 0.776,
+          "hit@5": 0.863,
+          "mrr@10": 0.665
+        },
+        "hybrid": {
+          "queries": 344,
+          "hit@1": 0.61,
+          "hit@3": 0.855,
+          "hit@5": 0.916,
+          "mrr@10": 0.741
+        },
+        "hybrid+rerank": {
+          "queries": 344,
+          "hit@1": 0.669,
+          "hit@3": 0.863,
+          "hit@5": 0.913,
+          "mrr@10": 0.776
+        }
+      }
+    }
+  }
+}

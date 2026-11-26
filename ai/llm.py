@@ -91,6 +91,10 @@ def _chat_once(messages, provider, model, json_mode, temperature, max_tokens, ti
         optional['response_format'] = {'type': 'json_object'}
     if 'gpt-oss' in model:
         optional['reasoning_effort'] = 'low'
+    elif 'gemini-2.5' in model:
+        # 2.5 models "think" before answering and the thinking counts against max_tokens: long transcriptions
+        # were cut off mid-page. Thinking is not needed to copy text, so it is turned off.
+        optional['reasoning_effort'] = 'none'
 
     last_error = None
     for attempt in range(retries):
@@ -274,5 +278,10 @@ def vision_transcribe(image, instructions=None):
         {'type': 'text', 'text': prompt},
         {'type': 'image_url', 'image_url': {'url': data_url}},
     ]}]
-    return chat(messages, provider=settings.VISION_PROVIDER, model=settings.VISION_MODEL,
-                temperature=0.0, max_tokens=2500, timeout=120)
+    text = chat(messages, provider=settings.VISION_PROVIDER, model=settings.VISION_MODEL,
+                temperature=0.0, max_tokens=4000, timeout=120)
+    if not text.strip():
+        # vision models occasionally return an empty reply for a page that clearly has text: ask once more
+        text = chat(messages, provider=settings.VISION_PROVIDER, model=settings.VISION_MODEL,
+                    temperature=0.0, max_tokens=6000, timeout=120)
+    return text

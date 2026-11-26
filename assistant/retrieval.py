@@ -13,7 +13,11 @@ from django.contrib.postgres.search import SearchQuery, SearchRank
 from django.db import connection, transaction
 from pgvector.django import CosineDistance
 
+from django.conf import settings
+
 from ai.embeddings import embed_query
+from ai.rerank import enabled as rerank_enabled
+from ai.rerank import scores as rerank_scores
 from documents.access import visible_documents
 from documents.models import Chunk
 
@@ -51,9 +55,19 @@ def scoped_documents(user, document_ids=None, kinds=None):
     return docs
 
 
-def hybrid_search(user, text, document_ids=None, kinds=None, k=8, candidates=40, mode='hybrid'):
+def hybrid_search(user, text, document_ids=None, kinds=None, k=8, candidates=40, mode='hybrid', rerank=False):
     """mode: 'hybrid' (default, RRF of both), 'dense' (embeddings only) or 'sparse' (full-text only) — the
-    last two exist for the evaluation's ablation study."""
+    last two exist for the evaluation's ablation study. With rerank=True the best RERANK_CANDIDATES results are
+    re-ordered by the cross-encoder (ai/rerank.py) before the top k are returned."""
+    if rerank and rerank_enabled():
+        pool = hybrid_search(user, text, document_ids, kinds, k=max(k, settings.RERANK_CANDIDATES),
+                             candidates=candidates, mode=mode)
+        if len(pool) <= 1:
+            return pool[:k]
+        scored = rerank_scores(text, [f'{h.chunk.section_path}\n{h.chunk.text}'[:2500] if h.chunk.section_path
+                                      else h.chunk.text[:2500] for h in pool])
+        order = sorted(range(len(pool)), key=lambda i: scored[i], reverse=True)[:k]
+        return [Hit(pool[i].chunk, round(scored[i], 4), pool[i].dense_rank, pool[i].sparse_rank) for i in order]
     docs = scoped_documents(user, document_ids, kinds)
     base = Chunk.objects.filter(version_id__in=docs.values('current_version_id'))
 

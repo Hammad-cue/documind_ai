@@ -43,7 +43,7 @@ QUESTIONS = {
     'Post-Termination Services': 'What obligations continue after the agreement ends?',
     'Minimum Commitment': 'Is there a minimum purchase or order commitment?',
 }
-MODES = ['dense', 'sparse', 'hybrid']
+MODES = ['dense', 'sparse', 'hybrid', 'hybrid+rerank']
 
 
 def fixed_chunks(pages, size=1000, overlap_chars=200):
@@ -95,6 +95,8 @@ def main():
     ap.add_argument('--n', type=int, default=40)
     ap.add_argument('--seed', type=int, default=11)
     ap.add_argument('--keep', action='store_true', help='keep the evaluation organization afterwards')
+    ap.add_argument('--strategies', default='structure,fixed', help='structure, fixed or both')
+    ap.add_argument('--name', default='retrieval_cuad', help='results file name')
     args = ap.parse_args()
 
     contracts = cuad.sample(args.n, args.seed)
@@ -107,7 +109,7 @@ def main():
 
     results = {}
     try:
-        for strategy in ('structure', 'fixed'):
+        for strategy in args.strategies.split(','):
             started = time.perf_counter()
             docs, n_chunks = [], 0
             for c in contracts:
@@ -123,7 +125,8 @@ def main():
                     if not spans:
                         continue
                     for mode in MODES:
-                        hits = hybrid_search(user, question, document_ids=[doc.id], k=10, candidates=60, mode=mode)
+                        hits = hybrid_search(user, question, document_ids=[doc.id], k=10, candidates=60,
+                                             mode=mode.replace('+rerank', ''), rerank=mode.endswith('+rerank'))
                         rank = next((i + 1 for i, h in enumerate(hits) if contains_answer(h.chunk.text, spans)), None)
                         s = stats[mode]
                         s['n'] += 1
@@ -143,7 +146,9 @@ def main():
         if not args.keep:
             Document.objects.filter(organization=org).delete()
 
-    save('retrieval_cuad', {'contracts': len(contracts), 'questions_per_category': QUESTIONS, 'results': results})
+    from django.conf import settings
+    save(args.name, {'contracts': len(contracts), 'embedding_model': str(settings.EMBEDDING_MODEL),
+                     'rerank_model': settings.RERANK_MODEL, 'questions_per_category': QUESTIONS, 'results': results})
 
 
 if __name__ == '__main__':

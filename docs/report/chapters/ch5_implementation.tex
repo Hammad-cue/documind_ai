@@ -46,7 +46,12 @@ The upload endpoint validates the file extension and size, stores the file as a 
 otherwise it is rendered at 300\,dpi and passed to OCR. DOCX files are read with python-docx; images go
 straight to OCR. The OCR step runs Tesseract and computes the mean word confidence; if the document is
 marked handwritten, the confidence is below 70, or almost no words are found, the page image is sent to
-the vision-language model with an instruction to transcribe exactly and mark unreadable words.
+the vision-language model (Gemini Flash-Lite) with an instruction to transcribe exactly and mark unreadable
+words. This rule was checked on real handwriting and kept (EV-5). If the vision model returns no text, which
+happens when Gemini refuses to copy wording it has seen published (its ``recitation'' filter, triggered by
+statutes and standard contract text), Tesseract's reading is kept and the reason is logged; an empty reply is
+asked once more before that. For Gemini 2.5 models, internal ``thinking'' is switched off for transcription,
+because it used up the output budget and cut long pages off.
 \item \textbf{Classify.} The first pages are sent to the LLM, which returns the kind, document type and a
 summary in JSON. A keyword heuristic is used if the LLM is unavailable; it recognizes statutes (``Act'',
 ``Ordinance'', ``Code'' followed by a year) as reference material.
@@ -106,8 +111,22 @@ document type (using a table of aliases, e.g.\ NDA $\rightarrow$ ``non-disclosur
 agreement''), party name and field; date ranges use \code{value\_date}. The answer is composed from a
 template (``The NDA \emph{X} was signed on \emph{12 March 2025} (page 3)''), so no LLM is needed and
 the answer takes about a second.
-\item \textbf{KNOWLEDGE} retrieves the eight best chunks with hybrid search (Algorithm~\ref{alg:rrf})
-and asks the LLM to answer only from the numbered sources and cite them as [n].
+\item \textbf{KNOWLEDGE} retrieves the eight best chunks with hybrid search (Algorithm~\ref{alg:rrf}),
+using the search model fine-tuned on contracts (Section~\ref{sec:finetune-embed}), and asks the LLM to answer
+only from the numbered sources and cite them as [n]. Two rules give the model more of the document. When the
+question is about one short record (the only selected document, or the clear top match, under about 14,000
+characters), the model receives the whole record in reading order instead of eight fragments. Otherwise a
+passage whose section was split over several chunks is extended with the rest of that section, so a rule
+arrives together with its exceptions (Section 25 of the Contract Act with all three exceptions, for example).
+\item \textbf{Answer check} (\code{assistant/check.py}). When a written answer is complete, every statement
+that cites a source is sent, with the passages it cites, to a second LLM call that labels it \emph{supported},
+\emph{partly} (it adds a number, a time limit or a condition the passage does not contain) or
+\emph{not supported}. The Assistant shows ``Checked: all 6 cited statements match their sources'' or lists
+the statements that are not backed, each with a button that opens its source. Statements are taken from the
+answer's sentences and list items; a short list item keeps its lead-in sentence, and a citation written on a
+line of its own belongs to the line above. The check is an extra: if it fails, the answer is still shown. A
+cross-encoder re-ranker (\code{ai/rerank.py}) is available as an option but is off by default, because it made
+results worse on top of the fine-tuned search model (EV-2).
 \item \textbf{SEARCH} groups retrieved chunks by document, boosts chunks whose clause label matches the
 query, and returns the documents with their best passages.
 \item \textbf{COMPARE} (\code{assistant/compare.py}) selects the visible records that match the type and the
@@ -265,6 +284,27 @@ chosen on the validation split). \code{ai/clauses.py} uses the combination autom
 present and falls back to the transformer alone otherwise.
 \end{itemize}
 Results are reported in Section~\ref{sec:eval-clauses}.
+
+\section{Fine-tuning the Search Model}\label{sec:finetune-embed}
+The search model turns questions and passages into vectors; the first version used the general-purpose
+\code{all-MiniLM-L6-v2}. It was fine-tuned on contracts with \code{ml/train\_embeddings.py} so that a question
+about a clause lands closer to the passage that answers it.
+\begin{itemize}
+\item \textbf{Data.} CUAD contracts, excluding the 87 used by the retrieval and answer evaluations. For each
+contract and clause type the lawyers marked, the \emph{query} is CUAD's own description of the clause type
+(e.g.\ ``Which state/country's law governs the interpretation of the contract?''), the \emph{positive} is the
+chunk containing the marked text (chunked exactly as the system does), and the \emph{negative} is the most
+similar chunk of the same contract that does not contain it (a hard negative, found with the base model).
+6,000 such triplets were drawn from 423 contracts. The evaluation asks its own, differently worded questions,
+so the model cannot simply learn the test wording.
+\item \textbf{Training.} Multiple-negatives ranking loss (every other passage in a batch also counts as a
+negative; batches never contain the same clause type twice), batch size 32, learning rate $3\times10^{-5}$,
+one epoch, inputs cut at 256 tokens. Training took 36 minutes on the laptop's CPU (mining the negatives
+another 17), so no GPU was needed.
+\item \textbf{Deployment.} The model keeps 384 dimensions, so the database column did not change. The setting
+uses the fine-tuned model when \code{ml/models/embed-cuad-minilm} is present, and \code{manage.py reembed}
+re-computes the vectors of all stored passages after a switch (218 passages in 15 seconds).
+\end{itemize}
 
 \section{External APIs / SDKs}
 \begin{table}[H]\centering

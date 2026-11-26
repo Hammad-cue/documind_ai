@@ -1,0 +1,529 @@
+{
+  "name": "answers_cuad_quality",
+  "created": "2026-11-26 21:50",
+  "summary": {
+    "contracts": 10,
+    "model": "gemini-flash-lite-latest",
+    "answerable_questions": 21,
+    "unanswerable_questions": 10,
+    "judged_questions": 21,
+    "errors": 0,
+    "citation_hit_rate": 1.0,
+    "answer_correct_rate": 0.857,
+    "answers_with_citations": 1.0,
+    "abstention_rate_when_absent": 0.9,
+    "wrongly_abstained_when_present": 0.095,
+    "answers_checked": 31,
+    "check_flagged_wrong_answers": "0/3",
+    "check_flagged_right_answers": "4/18"
+  },
+  "rows": [
+    {
+      "contract": "SPIENERGYCO,LTD_07_10_2014-EX-10-Cooperation Agreement of 50MWp Photovoltaic Grid-connected Power Generation Project in Yangqiao of~1",
+      "category": "Anti-Assignment",
+      "answerable": false,
+      "answer": "The documents do not say whether the agreement can be assigned or transferred. They do contain information regarding the project's cooperation terms, responsibilities of Party A and Party B, and Party B's obligation to register a foreign-funded company in Fenyi County before implementing the project [1][2][3].",
+      "cited": 3,
+      "abstained": true,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "whole record (3 passages)"
+    },
+    {
+      "contract": "TEARDROPGOLFCO_10_23_1996-EX-10.12-ENDORSEMENT AGREEMENT",
+      "category": "Post-Termination Services",
+      "answerable": true,
+      "answer": "Based on the provided documents, the following obligations continue after the agreement ends:\n\n* **Ceasing Promotional Use:** Upon termination of the agreement for any cause whatsoever, TPC must \"cease using the Ogle Endorsement, the name 'Brett Ogle,' or any facsimile thereof, for any promotional or advertising purposes\" [3].\n* **Use of Previously Purchased Ad Space:** TPC retains the right to use the Ogle Endorsement in advertisements for ad space purchased prior to termination for a period of up to six (6) months following termination, provided TPC supplies a list of such ad space to Consol",
+      "cited": 2,
+      "abstained": false,
+      "check_checked": 3,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": false,
+      "judge_reason": "The answer includes obligations and conditions not found in the provided annotated text."
+    },
+    {
+      "contract": "TEARDROPGOLFCO_10_23_1996-EX-10.12-ENDORSEMENT AGREEMENT",
+      "category": "License Grant",
+      "answerable": true,
+      "answer": "Based on the provided documents, Consolidated Artists grants TPC the following right and license:\n\n* **Endorsement Rights:** \"Consolidated Artists grants to TPC the exclusive right and license, within the Contract Territory and during the Contract Period, to use the Ogle Endorsement in connection with the manufacture, distribution, advertisement, promotion and sale of the Endorsed Product.\" [1]",
+      "cited": 1,
+      "abstained": false,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately quotes the exact license granted in the annotated text."
+    },
+    {
+      "contract": "TEARDROPGOLFCO_10_23_1996-EX-10.12-ENDORSEMENT AGREEMENT",
+      "category": "Audit Rights",
+      "answerable": true,
+      "answer": "Yes, Consolidated Artists and Advantage (at Consolidated Artists' expense) have the right to inspect and make copies of TPC's books and records [1][3]. \n\n* **Timeframe:** This right may be exercised during the Contract Period and until two (2) years after the termination of the agreement [1][3].\n* **Scope:** The books and records must relate \"to the computation of royalty payments due and owing to Consolidated Artists hereunder\" [1][3].",
+      "cited": 2,
+      "abstained": false,
+      "check_checked": 3,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer correctly identifies the auditing rights, timeframe, and scope as stated in the contract."
+    },
+    {
+      "contract": "TEARDROPGOLFCO_10_23_1996-EX-10.12-ENDORSEMENT AGREEMENT",
+      "category": "Renewal Term",
+      "answerable": false,
+      "answer": "The documents do not say whether the agreement renews automatically. However, they do specify that the initial term of the agreement commences on January 1, 1996, and continues for a period of three years, concluding on December 31, 1998 [2].",
+      "cited": 1,
+      "abstained": true,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages"
+    },
+    {
+      "contract": "VARIABLESEPARATEACCOUNT_04_30_2014-EX-13.C-UNCONDITIONAL CAPITAL MAINTENANCE AGREEMENT",
+      "category": "Minimum Commitment",
+      "answerable": true,
+      "answer": "The documents do not say. They do, however, contain information regarding capital contributions and financial requirements that AIG must provide to maintain the Company's Total Adjusted Capital at or above a Specified Minimum Percentage of the Company's Company Action Level RBC [1].",
+      "cited": 1,
+      "abstained": true,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": false,
+      "judge_reason": "The answer incorrectly claims the documents do not say whether there is a commitment, while the annotation defines specific capital maintenance and percentage requirements."
+    },
+    {
+      "contract": "VARIABLESEPARATEACCOUNT_04_30_2014-EX-13.C-UNCONDITIONAL CAPITAL MAINTENANCE AGREEMENT",
+      "category": "Governing Law",
+      "answerable": true,
+      "answer": "This Agreement is governed by New York law:\n\n* \"This Agreement shall be governed by and construed in accordance with the laws of New York, without giving effect to the principles of conflict of laws.\" [1][3]",
+      "cited": 2,
+      "abstained": false,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately identifies New York law as governing the agreement and quotes the relevant text."
+    },
+    {
+      "contract": "VARIABLESEPARATEACCOUNT_04_30_2014-EX-13.C-UNCONDITIONAL CAPITAL MAINTENANCE AGREEMENT",
+      "category": "Notice Period To Terminate Renewal",
+      "answerable": true,
+      "answer": "The documents do not say what notice is required to prevent renewal, but they do state that unless earlier terminated, the agreement continues indefinitely and AIG has the absolute right to terminate it upon providing thirty (30) days' prior written notice to the Company [1].",
+      "cited": 1,
+      "abstained": true,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": false,
+      "judge_reason": "The answer claims the documents do not state what notice is required, which contradicts the provided text mentioning thirty days' notice."
+    },
+    {
+      "contract": "VARIABLESEPARATEACCOUNT_04_30_2014-EX-13.C-UNCONDITIONAL CAPITAL MAINTENANCE AGREEMENT",
+      "category": "License Grant",
+      "answerable": false,
+      "answer": "The documents do not say. They do contain information regarding capital contributions, funding mechanics, policyholder rights, termination conditions, and governing law under the Unconditional Capital Maintenance Agreement between American International Group, Inc. and American General Life Insurance Company [1][2][4][6][8].",
+      "cited": 5,
+      "abstained": true,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages"
+    },
+    {
+      "contract": "Cerus Corporation - FIRST AMEND TO SUPPLY AND MANUFACTURING AGREEMENT",
+      "category": "Anti-Assignment",
+      "answerable": false,
+      "answer": "The documents do not say whether the agreement can be assigned or transferred to someone else, though they do detail terms regarding amendments, component specifications, pricing, purchase order capacity limitations, non-production related work orders, and invoicing [1][2][3][4][5][6].",
+      "cited": 6,
+      "abstained": true,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "whole record (11 passages)"
+    },
+    {
+      "contract": "REWALKROBOTICSLTD_07_10_2014-EX-10.2-STRATEGIC ALLIANCE AGREEMENT",
+      "category": "Expiration Date",
+      "answerable": true,
+      "answer": "The agreement may expire or end under the following conditions:\n\n* **Initial Term:** The initial term is ten (10) years from the Effective Date, unless terminated sooner [1][4].\n* **Termination After 7 Years:** Following the 7th anniversary of the Effective Date, \"either party may terminate such strategic alliance upon not less than 60 days' prior written notice to the other party\" [1][4].\n* **Renewal Requirements:** After the Initial Term, the agreement may only be renewed if authorized officers of ARGO and YEC agree in writing at least thirty (30) days before the expiration of the Initial Te",
+      "cited": 2,
+      "abstained": false,
+      "check_checked": 5,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately addresses when the agreement expires and includes the relevant termination conditions."
+    },
+    {
+      "contract": "REWALKROBOTICSLTD_07_10_2014-EX-10.2-STRATEGIC ALLIANCE AGREEMENT",
+      "category": "Termination For Convenience",
+      "answerable": true,
+      "answer": "Yes, a party can terminate the agreement without cause or for convenience under the following conditions:\n* **After the 7th anniversary:** Following the 7th anniversary of the Effective Date, either party may terminate the strategic alliance upon \"not less than 60 days' prior written notice to the other party\" [2][3].\n* **Mutual written agreement:** ARGO and YEC may terminate the agreement at any point \"provided that both parties agree in writing to such a termination\" [2][3].",
+      "cited": 2,
+      "abstained": false,
+      "check_checked": 2,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately states that a party can terminate the agreement after the 7th anniversary with 60 days' notice, which matches the annotated text."
+    },
+    {
+      "contract": "REWALKROBOTICSLTD_07_10_2014-EX-10.2-STRATEGIC ALLIANCE AGREEMENT",
+      "category": "Governing Law",
+      "answerable": true,
+      "answer": "This agreement is governed by the laws of the State of Israel [1].",
+      "cited": 1,
+      "abstained": false,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately identifies the governing law as the State of Israel, matching the annotated answer."
+    },
+    {
+      "contract": "REWALKROBOTICSLTD_07_10_2014-EX-10.2-STRATEGIC ALLIANCE AGREEMENT",
+      "category": "Non-Compete",
+      "answerable": false,
+      "answer": "The documents do not say. They do, however, contain provisions regarding the protection of intellectual property, confidential information obligations under a New NDA, and restrictions on assigning or transferring the agreement without prior written consent [1][2][3].",
+      "cited": 3,
+      "abstained": true,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages"
+    },
+    {
+      "contract": "VERTEXENERGYINC_08_14_2014-EX-10.24-OPERATION AND MAINTENANCE AGREEMENT",
+      "category": "Insurance",
+      "answerable": true,
+      "answer": "Based on the provided documents, the Operator must maintain the following insurance coverage with responsible insurance carriers with respect to its activities under the agreement:\n\n* **Workers' Compensation:** Statutory worker's compensation insurance covering all employees and statutory employees [1][2]. Additionally, employer's liability insurance must be maintained with limits of \"not less than one million dollars ($1,000,000) each accident, one million dollars ($1,000,000) disease each employee, and one million dollars ($1,000,000) disease policy limit\" [1][2].\n* **Commercial General Liab",
+      "cited": 2,
+      "abstained": false,
+      "check_checked": 5,
+      "check_flagged": 1,
+      "check_notes": [
+        {
+          "text": "Umbrella Liability Insurance: Coverage in excess of the worker's compensation, general liability, and automobile insurance policies (excluding Worker's Compensation) in the amount of \"ten million dollars ($10,000,000)\".",
+          "sources": [
+            1,
+            2
+          ],
+          "verdict": "partly",
+          "reason": "The passages state that Umbrella Liability covers in excess of (a), (b), and (c) above, explicitly excluding Worker's Compensation, not covering in excess of it."
+        }
+      ],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately lists the required insurance coverages specified in the annotated contract."
+    },
+    {
+      "contract": "VERTEXENERGYINC_08_14_2014-EX-10.24-OPERATION AND MAINTENANCE AGREEMENT",
+      "category": "Audit Rights",
+      "answerable": true,
+      "answer": "Yes, Owner has the right to audit books and records under the following terms:\n\n* Owner has the right to audit or examine all books and records of Operator relating to its performance under the agreement, as well as relevant books of account of Operator's contractors relating to the performance of obligations under the agreement [1].\n* Such audits or examinations must be conducted during normal business hours and upon reasonable prior written notice to Operator [1].\n* Owner's audits must not unreasonably interfere with Operator's operations [1].\n* Operator is required to cooperate with Owner's",
+      "cited": 1,
+      "abstained": false,
+      "check_checked": 5,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately affirms the right to audit and correctly summarizes the key terms from the annotation."
+    },
+    {
+      "contract": "VERTEXENERGYINC_08_14_2014-EX-10.24-OPERATION AND MAINTENANCE AGREEMENT",
+      "category": "Anti-Assignment",
+      "answerable": true,
+      "answer": "Based on the provided documents, assignments and transfers of the Agreement are governed by Section 8.13:\n\n* **Operator Assignment:** Operator is prohibited from assigning \"all or any part of this Agreement or any of the rights or obligations hereunder unless there first shall have been obtained the written consent thereto of Owner, which consent shall not be unreasonably withheld, conditioned, or delayed\" [1][2].\n* **Owner Assignment:** Owner may not assign \"all or any part of this Agreement or any of the rights or obligations hereunder except in connection with the sale, financing or conveya",
+      "cited": 2,
+      "abstained": false,
+      "check_checked": 4,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately explains the assignment conditions for both parties based on the contract text."
+    },
+    {
+      "contract": "VERTEXENERGYINC_08_14_2014-EX-10.24-OPERATION AND MAINTENANCE AGREEMENT",
+      "category": "Exclusivity",
+      "answerable": false,
+      "answer": "The documents do not say whether the arrangement is exclusive, but they do state that nothing in the agreement limits the owner's right to construct, expand, modify, or operate other rail car loading or off-loading facilities at the owner's terminal and storage facility or at any other location the owner deems necessary and beneficial [7].",
+      "cited": 1,
+      "abstained": true,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages"
+    },
+    {
+      "contract": "AMBASSADOREYEWEARGROUPINC_11_17_1997-EX-10.28-ENDORSEMENT AGREEMENT",
+      "category": "Anti-Assignment",
+      "answerable": true,
+      "answer": "* **Diplomat's Restrictions:** Diplomat cannot assign, mortgage, sublicense, or otherwise encumber the agreement or its rights and duties \"without the written consent of KI, Inc., ... or by operation of law\" [1].\n* **KI, Inc.'s Rights:** KI, Inc. is permitted to \"assign its rights hereunder, but shall furnish written notice of such assignment to Diplomat\" [1].",
+      "cited": 1,
+      "abstained": false,
+      "check_checked": 2,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately reflects the contract's different assignment rules for both parties."
+    },
+    {
+      "contract": "AMBASSADOREYEWEARGROUPINC_11_17_1997-EX-10.28-ENDORSEMENT AGREEMENT",
+      "category": "Audit Rights",
+      "answerable": true,
+      "answer": "Yes, KI, Inc. and its duly-authorized representatives have the right to examine books of account and records [1][3]. \n\n* **Frequency and Notice:** KI, Inc. may visit Diplomat's offices \"one time each calendar quarter\" upon \"reasonable notice and at reasonable hours of the day\" [1][3].\n* **Scope:** The right includes examining books of account, records, and \"all other documents and materials in the possession or under the control of Diplomat, with respect to the subject matter and terms of this Agreement\" [1][3]. Representatives have \"free and full access thereto for said purposes and for the p",
+      "cited": 2,
+      "abstained": false,
+      "check_checked": 5,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately confirms the audit rights based on the annotated contract text and provides relevant details."
+    },
+    {
+      "contract": "AMBASSADOREYEWEARGROUPINC_11_17_1997-EX-10.28-ENDORSEMENT AGREEMENT",
+      "category": "Exclusivity",
+      "answerable": true,
+      "answer": "* The license granted is exclusive regarding the products described in subparagraphs 2.(a)(1) and (2) of the Agreement, but nonexclusive for all other covered products [1].\n* During the term of the Agreement, KI, Inc. agrees to \"grant no other licenses for the territory to which this license extends for the use of KI's name and likeness in connection with the sale of the products described in subparagraphs 2.(a)(1) and (2)\" [1]. \n* Otherwise, the Agreement does not prevent KI, Inc. from granting other licenses for the use of its name or likeness, or utilizing them in any manner whatsoever [1].",
+      "cited": 1,
+      "abstained": false,
+      "check_checked": 3,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately addresses the question and is consistent with the lawyers' annotated text."
+    },
+    {
+      "contract": "AMBASSADOREYEWEARGROUPINC_11_17_1997-EX-10.28-ENDORSEMENT AGREEMENT",
+      "category": "Warranty Duration",
+      "answerable": false,
+      "answer": "The documents do not say how long a warranty lasts, but they do specify terms related to license duration, the timing of minimum royalty payments [4], and the notice periods required for termination or remedies [1][3][5].",
+      "cited": 4,
+      "abstained": true,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages"
+    },
+    {
+      "contract": "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT",
+      "category": "Governing Law",
+      "answerable": true,
+      "answer": "The validity, interpretation, and legal effect of the agreement are governed by internal New York state laws:\n\n* **Governing Law:** The agreement is governed by \"the internal laws of the State of New York, U.S.A., applicable to contracts entered in and performed entirely within the State of New York, U.S.A. without regard to any conflict of law principles\" [1].",
+      "cited": 1,
+      "abstained": false,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately identifies New York law as the governing law, consistent with the annotation."
+    },
+    {
+      "contract": "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT",
+      "category": "Audit Rights",
+      "answerable": true,
+      "answer": "* Yes, the Licensee agrees to allow an independent Certified Public Accountant or other Audit Professional (selected by mutual agreement) \"to audit and analyze appropriate accounting records to ensure compliance with all terms of this Agreement\" [2].\n* Any such audit is permitted within 30 days of the Licensee receiving a written request from the Licensor [2]. \n* The cost of the audit is borne by the Licensor, unless a discrepancy of more than five percent (5%) is discovered, in which case the Licensee bears the cost [2].",
+      "cited": 1,
+      "abstained": false,
+      "check_checked": 3,
+      "check_flagged": 2,
+      "check_notes": [
+        {
+          "text": "Any such audit is permitted within 30 days of the Licensee receiving a written request from the Licensor.",
+          "sources": [
+            2
+          ],
+          "verdict": "not_supported",
+          "reason": "The cited passages do not mention any 30-day time limit for the audit request."
+        },
+        {
+          "text": "The cost of the audit is borne by the Licensor, unless a discrepancy of more than five percent (5%) is discovered, in which case the Licensee bears the cost.",
+          "sources": [
+            2
+          ],
+          "verdict": "partly",
+          "reason": "The cited passage states that the cost of the audit shall be borne by the Licensee if a discrepancy of more than five percent is discovered, but does not state that the Licensor bears it otherwise."
+        }
+      ],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately confirms the right to audit and correctly summarizes the terms provided in the annotated text."
+    },
+    {
+      "contract": "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT",
+      "category": "Expiration Date",
+      "answerable": true,
+      "answer": "Based on the provided documents:\n\n* **Initial Period:** The non-exclusive license granted to the Licensee has an initial period of 36 months, commencing from the acceptance date [4].\n* **Renewal:** The agreement may be renewed for an additional period of seven (7) years at the option of the Licensor [4]. \n* **Extensions:** The initial period may be extended by mutual written agreement of the parties within 45 days of its close, and any additional extensions require mutual agreement in writing [4].\n* **Termination Events:** The agreement can also end earlier through termination, such as immedia",
+      "cited": 3,
+      "abstained": false,
+      "check_checked": 4,
+      "check_flagged": 1,
+      "check_notes": [
+        {
+          "text": "Extensions: The initial period may be extended by mutual written agreement of the parties within 45 days of its close, and any additional extensions require mutual agreement in writing.",
+          "sources": [
+            4
+          ],
+          "verdict": "not_supported",
+          "reason": "The cited passage does not mention extending the initial period by mutual written agreement within 45 days."
+        }
+      ],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer correctly identifies the expiration terms and additional details consistent with the annotation."
+    },
+    {
+      "contract": "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT",
+      "category": "Post-Termination Services",
+      "answerable": false,
+      "answer": "Based on the provided documents, upon the termination of the agreement:\n\n* **Termination of Rights and Licenses:** All rights and licenses granted to the Licensee pursuant to the agreement automatically terminate [1].\n* **Return of Materials:** Within five (5) days, the Licensee must ship to the Licensor all Licensed Technology, APIs, Documentation with respect to the Licensed Technology, and other Confidential Information in the Licensee's possession or control [1].\n* **Officer Certification:** An officer of the Licensee must certify in writing that the Licensee has complied with the provisio",
+      "cited": 1,
+      "abstained": false,
+      "check_checked": 4,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages"
+    },
+    {
+      "contract": "KUBIENT,INC_07_02_2020-EX-10.14-MASTER SERVICES AGREEMENT_Part1",
+      "category": "Renewal Term",
+      "answerable": true,
+      "answer": "Yes, the agreement renews automatically:\n\n* \"This Agreement will automatically renew for additional 1-year terms unless earlier terminated pursuant to this Agreement's express provisions (together with the Initial Term, such additional periods the 'Term').\" [1]",
+      "cited": 1,
+      "abstained": false,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer directly addresses the question and correctly quotes the renewal clause."
+    },
+    {
+      "contract": "KUBIENT,INC_07_02_2020-EX-10.14-MASTER SERVICES AGREEMENT_Part1",
+      "category": "Anti-Assignment",
+      "answerable": true,
+      "answer": "Based on the provided documents, the rules regarding the assignment or transfer of the agreement are as follows:\n\n* **General Prohibition:** Neither party may assign the agreement or any rights or obligations under it (voluntarily, by operation of law, or otherwise) without the other party's prior written consent, which shall not be unreasonably withheld [2]. \n* **Permitted Assignments:** Either party may assign the agreement without approval or consent to:\n  * Any affiliate [2].\n  * A purchaser of all or substantially all of said party's assets related to the subject matter of the agreement [",
+      "cited": 5,
+      "abstained": false,
+      "check_checked": 7,
+      "check_flagged": 3,
+      "check_notes": [
+        {
+          "text": "Any affiliate.",
+          "sources": [
+            2
+          ],
+          "verdict": "partly",
+          "reason": "The cited passage mentions affiliates as an exception where a party may assign the agreement without approval or consent."
+        },
+        {
+          "text": "A purchaser of all or substantially all of said party's assets related to the subject matter of the agreement.",
+          "sources": [
+            2
+          ],
+          "verdict": "partly",
+          "reason": "The cited passage mentions purchasers of assets as an exception where assignment can occur without approval or consent."
+        },
+        {
+          "text": "Customer Restrictions on Services: Customer is prohibited from reselling, transferring, or assigning any Service, and from allowing third-party access to the Service unless expressly and specifically approved by Kubient in advance and in writing.",
+          "sources": [
+            4,
+            7
+          ],
+          "verdict": "partly",
+          "reason": "Passage [4] is not cited in the text provided for this statement in the prompt, or passage [4] does not contain the full set of restrictions."
+        }
+      ],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately summarizes the assignment and transfer provisions from the text and directly answers the question."
+    },
+    {
+      "contract": "KUBIENT,INC_07_02_2020-EX-10.14-MASTER SERVICES AGREEMENT_Part1",
+      "category": "Governing Law",
+      "answerable": true,
+      "answer": "This Agreement is governed in all respects by the laws of the State of Delaware, without giving effect to its conflict of laws principles [1].",
+      "cited": 1,
+      "abstained": false,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "passages",
+      "citation_hit": true,
+      "correct": true,
+      "judge_reason": "The answer accurately states that Delaware law governs the agreement, matching the annotated answer."
+    },
+    {
+      "contract": "KUBIENT,INC_07_02_2020-EX-10.14-MASTER SERVICES AGREEMENT_Part1",
+      "category": "Warranty Duration",
+      "answerable": false,
+      "answer": "The documents do not say how long the warranty lasts. They do contain information regarding warranties and representations made by each party, such as Kubient's representation that its service will \"perform in all material respects to industry standards\" [1], and they note that Kubient disclaims all other express or implied warranties to the maximum extent permitted by law [8].",
+      "cited": 2,
+      "abstained": true,
+      "check_checked": 1,
+      "check_flagged": 1,
+      "check_notes": [
+        {
+          "text": "They do contain information regarding warranties and representations made by each party, such as Kubient's representation that its service will \"perform in all material respects to industry standards\", and they note that Kubient disclaims all other express or implied warranties to the maximum extent permitted by law.",
+          "sources": [
+            1,
+            8
+          ],
+          "verdict": "not_supported",
+          "reason": "The cited passages do not contain this information; the correct passage for warranties and representations is [9] and [13]."
+        }
+      ],
+      "context": "passages"
+    },
+    {
+      "contract": "GALERATHERAPEUTICS,INC_02_14_2020-EX-99.A-JOINT FILING AGREEMENT",
+      "category": "Minimum Commitment",
+      "answerable": false,
+      "answer": "The documents do not say. They do, however, contain a Joint Filing Agreement regarding filings under Section 13 of the Securities Exchange Act of 1934 for the securities of Galera Therapeutics, Inc. [1].",
+      "cited": 1,
+      "abstained": true,
+      "check_checked": 1,
+      "check_flagged": 0,
+      "check_notes": [],
+      "context": "whole record (6 passages)"
+    }
+  ]
+}

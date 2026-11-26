@@ -19,7 +19,7 @@ labelled set of 100 routing questions and a handwriting set (Section~\ref{sec:ev
 \end{itemize}
 
 \section{Unit Testing}
-All automated tests pass (50 tests, 138 seconds). Table~\ref{tab:unit} lists the unit tests.
+All automated tests pass (65 tests, 144 seconds). Table~\ref{tab:unit} lists the unit tests.
 
 \begin{longtable}{|p{1.15cm}|p{3.1cm}|p{4.1cm}|p{4.5cm}|p{1.2cm}|}
 \caption{Unit Test Cases}\label{tab:unit}\\ \hline
@@ -75,6 +75,21 @@ UT-44 & Reading from text & Model reply with one invented and two real quotes & 
 UT-45 & Free-text summary & Two records state their purpose & Model sees only the two cells with their citation numbers & Pass \\ \hline
 UT-46 & Streaming ask API & Comparison question & Table arrives with the sources; saved query has intent COMPARE and the columns & Pass \\ \hline
 UT-47 & Fallback & Comparison naming records that do not exist & Answered from document text (KNOWLEDGE) & Pass \\ \hline
+UT-48 & \code{check.claims} & An answer with cited sentences, a sentence citing two sources and an uncited line & Three statements with their source numbers; the uncited line is skipped & Pass \\ \hline
+UT-49 & \code{check.claims} & A lead-in ``\dots{} without consent to:'' followed by short list items & Each item is checked together with its lead-in & Pass \\ \hline
+UT-50 & \code{check.claims} & Citations written on their own line under a bullet & They belong to the bullet above & Pass \\ \hline
+UT-51 & \code{check\_answer} & ``Notice is 30 days [1]. Either party may also terminate immediately for breach [1].'' with a 30-day notice passage & Only the second statement is reported, with the reason & Pass \\ \hline
+UT-52 & \code{check\_answer} & The model replies with a bare list, then fails & List accepted; a failure returns no check and never breaks the answer & Pass \\ \hline
+UT-53 & \code{check\_answer} & ``The documents do not say.'' & Nothing to check & Pass \\ \hline
+UT-54 & Re-ranking & Three passages; cross-encoder prefers the last search candidate & That passage comes first & Pass \\ \hline
+UT-55 & Whole record & Question limited to one short NDA & Every passage of the NDA is a source, in reading order & Pass \\ \hline
+UT-56 & Section continuation & Section 25 split over two chunks, Section 26 next & The passage includes the rest of Section 25 but not Section 26 & Pass \\ \hline
+UT-57 & \code{ocr.signals} & Five Tesseract words with confidences & Mean confidence, low-confidence share and word-like share computed & Pass \\ \hline
+UT-58 & \code{ocr.needs\_vision} & A clean and a messy page with a learned rule present & Clean page stays on Tesseract; messy page goes to the vision model & Pass \\ \hline
+UT-59 & \code{ocr.needs\_vision} & No learned rule; confidence 60, 3 words, confidence 95 & Fixed rule: vision, vision, Tesseract & Pass \\ \hline
+UT-60 & \code{vision\_transcribe} & The model first returns an empty reply & Asked once more with a larger budget & Pass \\ \hline
+UT-61 & LLM gateway & A Gemini 2.5 call & Thinking is turned off (\code{reasoning\_effort: none}) & Pass \\ \hline
+UT-62 & \code{read\_image} & A clean page marked handwritten & Read by the vision model regardless of Tesseract & Pass \\ \hline
 \end{longtable}
 
 \section{Integration Testing}
@@ -125,6 +140,7 @@ BB-12 & UC-5.1 Audit & Download a file; Auditor filters the audit log by DOWNLOA
 BB-13 & UC-3.3 Policy & Manager marks the Contracts Handbook as company policy; open the Orion NDA (7-year term) and the supply agreement (15 days' notice); select a quoted rule & Both records show ``Does not comply'' with the handbook rule and page; register shows the issue count; the quote opens the handbook page with the rule highlighted (Figure~\ref{fig:scr-policy}) & Pass \\ \hline
 BB-14 & UC-2.2 Versions & Open the versions of the Acme NDA (version 2 extends the term) & Summary lists the new expiry date, term (2 $\rightarrow$ 3 years) and notice period (30 $\rightarrow$ 60 days), each with page 2 (Figure~\ref{fig:scr-versions}) & Pass \\ \hline
 BB-15 & UC-4.5 Compare & Ask ``Compare the confidentiality obligations in the NDAs with Acme and Orion''; select the Acme value & Table with the two NDAs: Acme's obligation (page 2, read from the text), Orion ``Not stated'' (its NDA only defines confidential information); the value opens page 2 with the clause highlighted & Pass \\ \hline
+BB-16 & UC-2.1 Upload & Upload four real pages not prepared for the system: two student pages (one ticked as handwritten), a poor printed scan and a page of IAM lines (both not ticked); then ask ``According to the handwritten note, what did the JF-17 Thunder do?'' & All four routed to the vision model automatically (CER 24.0\%, 5.5\%, 0.3\%, 3.5\%); the printed scan classified as a consulting agreement with facts sent to review; the answer cites the unticked student page and its statement is confirmed by the answer check & Pass \\ \hline
 \end{longtable}
 
 \section{Performance Testing}
@@ -145,7 +161,8 @@ Handwritten page reading & -- & 6.8 s for one handwritten receipt (vision model)
 Classification / field extraction & -- & 1.1--1.8 s / 1.4--2.0 s per short document; 38.6 s per long CUAD contract \\ \hline
 Chunking and embedding & -- & 0.1--0.2 s for 1--3 page documents; 26 s for the 65-page Contract Act (190 chunks, CPU) \\ \hline
 Policy check of one record & -- & 1.4 s on average (16 records, EV-7) \\ \hline
-Automated test suite & -- & 50 tests in 138 s \\ \hline
+Fine-tuning the search model & -- & 36 min on the laptop's 6-core CPU (6,000 examples, one epoch) \\ \hline
+Automated test suite & -- & 65 tests in 144 s \\ \hline
 \end{tabularx}
 \end{table}
 
@@ -229,6 +246,32 @@ Section-aware (ours) & Keyword only & 51.7\% & 80.2\% & 85.8\% & 0.665 \\ \hline
 Compared with the design of the first version (fixed chunks, semantic search only), the final design
 raises Hit@1 from 49.7\% to 61.6\% and Hit@5 from 82.8\% to 93.0\%. Both changes help on their own:
 hybrid retrieval adds about 10 points of Hit@1, and section-aware chunking adds about 4 points of Hit@5.
+
+\paragraph*{Fine-tuned search model and re-ranking.} The section-aware design was then improved further and
+measured again on the same 60 contracts and 344 questions, all rows in one run so the comparison is like for
+like. (The re-measured base hybrid scores 91.6\% Hit@5, slightly below the 93.0\% above, which was measured
+with an earlier build.) None of these contracts was used for training (Section~\ref{sec:finetune-embed}).
+
+\begin{table}[H]\centering
+\caption{Search Model Fine-tuning and Re-ranking (60 unseen contracts, 344 questions)}\label{tab:ev-finetune}
+\begin{tabularx}{\textwidth}{|X|r|r|r|r|}\hline
+\textbf{Search} & \textbf{Hit@1} & \textbf{Hit@3} & \textbf{Hit@5} & \textbf{MRR@10} \\ \hline
+Semantic only, general model & 53.5\% & 77.0\% & 84.6\% & 0.668 \\ \hline
+Semantic only, fine-tuned model & 72.1\% & 87.5\% & 94.8\% & 0.814 \\ \hline
+Hybrid, general model & 61.0\% & 85.5\% & 91.6\% & 0.741 \\ \hline
+Hybrid + re-ranker, general model & 66.9\% & 86.3\% & 91.3\% & 0.776 \\ \hline
+\textbf{Hybrid, fine-tuned model (used)} & \textbf{70.1\%} & \textbf{90.4\%} & \textbf{94.5\%} & \textbf{0.808} \\ \hline
+Hybrid + re-ranker, fine-tuned model & 66.9\% & 86.3\% & 91.6\% & 0.777 \\ \hline
+\end{tabularx}
+\end{table}
+Fine-tuning is the largest single improvement in the project's retrieval: on its own, semantic search finds the
+answering passage first for 72.1\% of questions instead of 53.5\%, and the hybrid search used by the system
+rises from 61.0\% to 70.1\% Hit@1 and from 91.6\% to 94.5\% Hit@5. The general-purpose re-ranker
+(\code{ms-marco-MiniLM-L-6-v2}, trained on web search) helps the general model (+5.9 points Hit@1) but makes
+the fine-tuned search worse ($-$3.2 points), so it is left switched off. Because the model was trained only on
+commercial contracts, it was also compared with the general model on ten Contract Act questions whose answer
+is a known section: both find the answering passage in the top five for 8 of 10 (MRR 0.509 against 0.536),
+so the law book is not harmed.
 
 \subsection{EV-3: Record Field Extraction (CUAD)}
 Forty CUAD contracts were processed by the extraction step (model \code{gpt-oss-20b}, 38.6 s per
@@ -341,6 +384,60 @@ calls were refused by the free-tier rate limit; those pages are left out of the 
 $^{\ast}$The vision time includes waiting for the rate limit; a single uncontended call took about 6--7 s
 (Table~\ref{tab:perf}).
 
+\paragraph*{Real handwriting.} The synthetic set was then replaced by real handwriting from two public
+datasets: 80 scanned pages of untidy student handwriting with transcripts from the Student Messy Handwritten
+Dataset (SMHD, RMIT University, CC~BY-NC~4.0), whose crossed-out words are left out of the reference text, and
+60 handwritten lines from the IAM Handwriting Database test set. \code{ml/train\_ocr\_router.py} reads every
+page with both readers (\code{ml/get\_handwriting\_data.py} downloads the data).
+
+\begin{table}[H]\centering
+\caption{Handwriting Recognition on Real Handwriting}\label{tab:ev-hand-real}
+\begin{tabular}{|l|r|r|r|r|}\hline
+\textbf{Data} & \multicolumn{2}{c|}{\textbf{Tesseract}} & \multicolumn{2}{c|}{\textbf{Vision model}} \\
+ & \textbf{CER} & \textbf{WER} & \textbf{CER} & \textbf{WER} \\ \hline
+SMHD, 80 full student pages & 49.4\% & 99.8\% & \textbf{13.3\%} & \textbf{28.3\%} \\ \hline
+IAM, 60 handwritten lines & 58.4\% & 90.6\% & \textbf{8.4\%} & \textbf{35.8\%} \\ \hline
+\end{tabular}
+\end{table}
+On real handwriting Tesseract is unusable (it gets almost every word wrong), while the vision model reads about
+87\% of the characters of untidy student pages and 92\% of IAM lines correctly; its remaining errors are mostly
+words the writer crossed out or that are hard for a person to read too. A vision call took 4.4~s per page.
+Two problems with the vision model were found and fixed during this test. First, Gemini 2.5 Flash cut long pages
+off (on one page it returned 486 of 745 characters), because its internal ``thinking'' used up the output
+budget, and its free allowance ran out after about 20 pages; on those 20 pages Gemini Flash-Lite had fewer
+character errors (16.5\% against 21.8\%), so the system now uses Flash-Lite and turns thinking off for 2.5 models.
+Second, either model sometimes returned nothing; such a page is now asked once more and otherwise keeps
+Tesseract's text.
+
+\paragraph*{Training the page-routing rule.} A scanned page goes to Tesseract first and to the vision model
+when Tesseract's confidence is below 70. To see whether a rule learned from data does better, the 80 real
+handwritten pages were mixed with 40 printed contract pages made to look scanned (a third each clean, worn and
+poor: faint ink, blur, noise, skew, heavy JPEG compression). A logistic regression was trained on four signals
+Tesseract gives for free (mean word confidence, share of low-confidence words, share of word-like tokens,
+number of words) to predict when Tesseract's reading has more than 10\% character errors, and all rules were
+compared with 5-fold cross-validation.
+
+\begin{table}[H]\centering
+\caption{Page Routing on 120 Scanned Pages (80 handwritten, 40 printed)}\label{tab:ev-routing}
+\begin{tabularx}{\textwidth}{|X|r|r|r|}\hline
+\textbf{Rule} & \textbf{Mean CER} & \textbf{Pages over 10\%} & \textbf{Vision calls} \\ \hline
+Tesseract only & 40.5\% & 94 & 0 \\ \hline
+\textbf{Fixed rule, confidence below 70 (used)} & \textbf{11.9\%} & \textbf{48} & \textbf{90} \\ \hline
+Learned rule (cross-validated) & 12.2\% & 50 & 88 \\ \hline
+Every page to the vision model & 10.2\% & 45 & 120 \\ \hline
+Perfect routing (knows the errors) & 10.3\% & 45 & 94 \\ \hline
+\end{tabularx}
+\end{table}
+The learned rule does not beat the fixed rule, so the fixed rule is kept (the training script adopts a learned
+rule only when it wins on unseen pages). Varying the fixed cut-off confirms the choice: 70--80 give the lowest
+error, and lower cut-offs are clearly worse (60: 13.5\%, 50: 16.3\%). The remaining gap to perfect routing comes
+from pages Tesseract misreads \emph{confidently}: on a printed page skewed by 3\textdegree{} it skipped half the
+lines while reporting 93\% confidence, which no rule based on its own confidence can notice. Sending every page
+to the vision model would remove that gap (10.2\%) at the cost of a third more vision calls. On the 40 printed
+pages the vision model refused 10 because of Gemini's recitation filter (the pages are public SEC contracts);
+with the Tesseract fallback these pages lose nothing. The printed pages were generated, so these figures show
+the routing behaviour rather than measure real printed scans.
+
 
 \subsection{EV-6: Answer Quality}
 CUAD questions were asked through the full answer engine for 10 contracts: about 20 whose answer is in the
@@ -379,6 +476,40 @@ error, not as a wrong answer. A third, softer wording was also tried and rejecte
 absent-clause questions with related clauses.) Because the same model graded its own answers, the
 correctness figures are estimates and should be read together with the citation hit rate, which is measured
 directly against the lawyers' spans.
+
+\paragraph*{More context and an answer check.} The same 31 questions were asked again after the search and
+context changes of Section~\ref{sec:finetune-embed} and Chapter~5 (re-ranking, whole short records, split
+sections joined, answer check), first with the general search model and the re-ranker, then with the final
+setup (fine-tuned model, no re-ranker). Answering and grading used Gemini Flash-Lite as before.
+
+\begin{table}[H]\centering
+\caption{Answer Quality With the Search and Context Improvements (same 31 questions)}\label{tab:ev-answers2}
+\begin{tabular}{|l|r|r|r|}\hline
+\textbf{Measure} & \textbf{Before} & \textbf{+ context, re-ranker} & \textbf{Final (used)} \\ \hline
+Answer judged correct & 85.0\% (17/20) & 85.7\% (18/21) & \textbf{90.5\% (19/21)} \\ \hline
+At least one citation contains the lawyers' span & 100.0\% & 100.0\% & 100.0\% \\ \hline
+Says ``not in the document'' when absent (automatic rule) & 100.0\% (10/10) & 90.0\% (9/10) & 80.0\% (8/10) \\ \hline
+Wrongly says ``not in the document'' when present & 10.0\% (2/20) & 9.5\% (2/21) & 9.5\% (2/21) \\ \hline
+\end{tabular}
+\end{table}
+The re-ranker and the extra context alone change little, because on CUAD the right passage was already among
+the sources of every answer; the gain comes with the fine-tuned search, which puts the answering passage
+higher and the model's answers become more complete. The two remaining wrong answers are the same
+over-cautious cases as before. The two absent-clause questions that the automatic rule counts as answered are
+acceptable on reading: one reply says the contract ``does not explicitly state'' exclusivity (a wording the
+rule does not recognise), the other quotes a real three-year post-termination obligation that the lawyers
+filed under another category. (In the earlier run, one question had failed because the provider was overloaded,
+hence 20 judged answers instead of 21.)
+
+\paragraph*{What the answer check found.} In the final run the check flagged both wrong answers: in one it
+pointed out that the cited passage \emph{does} give a thirty-day notice period, contradicting the reply that
+the documents do not say. It also flagged 5 of the 19 answers the judge accepted. Three of these are real
+faults the judge missed: an answer stated that audits must take place ``within 30 days of a written request'',
+a limit that appears nowhere in that contract, and two answers cited the wrong passage for a correct fact (a
+45-day extension rule and a governing-law clause). The other two are debatable (a long insurance list and a
+list of assignment exceptions). The check therefore catches invented details and wrong citations that a
+correctness judge does not, at the cost of about one doubtful flag in ten answers; it informs the reader and
+never changes or hides an answer.
 
 \subsection{EV-7: Policy Compliance Check}\label{sec:ev-policy}
 No public dataset pairs contracts with an organization's internal rules, so 16 contract fact sheets were
@@ -455,9 +586,9 @@ show that the feature works as designed rather than measure it at scale.
 \caption{Test Summary}\label{tab:testsummary}
 \begin{tabular}{|l|r|r|r|}\hline
 \textbf{Test type} & \textbf{Cases} & \textbf{Passed} & \textbf{Failed} \\ \hline
-Unit (automated) & 47 & 47 & 0 \\ \hline
+Unit (automated) & 62 & 62 & 0 \\ \hline
 Integration (3 automated, 3 manual) & 6 & 6 & 0 \\ \hline
-System (black box) & 15 & 15 & 0 \\ \hline
+System (black box) & 16 & 16 & 0 \\ \hline
 Security checks & 9 & 9 & 0 \\ \hline
 \end{tabular}
 \end{table}

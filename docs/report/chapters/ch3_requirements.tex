@@ -517,7 +517,7 @@ Each requirement below has an identifier used in the traceability matrix (Table~
 \begin{spec}{Functional Requirement -- Answer Engines}{tab:fr42}
 \row{Identifier}{FR-4.2}
 \row{Title}{Answering questions}
-\row{Requirement}{LOOKUP questions shall be answered from the records table; KNOWLEDGE questions from the top 8 hybrid-retrieved passages with numbered citations; SEARCH questions with a ranked list of documents. A question may be limited to selected documents. If the sources do not contain the answer the system shall say so.}
+\row{Requirement}{LOOKUP questions shall be answered from the records table; KNOWLEDGE questions from the top 8 hybrid-retrieved passages with numbered citations; SEARCH questions with a ranked list of documents. A question may be limited to selected documents. If the sources do not contain the answer the system shall say so. Every cited statement of a written answer shall be checked against the passages it cites, and statements that are not supported shall be shown to the user.}
 \row{Source}{Supervisor (law book, fact lookup)}
 \row{Dependencies}{FR-1.3, FR-2.4, FR-4.1}
 \row{Priority}{High}
@@ -650,7 +650,7 @@ FR-1.1 & Registration \& authentication & UC-1.1, 1.2 & accounts/views.py & BB-0
 FR-1.2 & Members, departments, roles & UC-1.3 & accounts/views.py & BB-03 \\ \hline
 FR-1.3 & Access control before retrieval & UC-2.3, 4.x & documents/access.py & UT-04, UT-05, UT-06, IT-03 \\ \hline
 FR-2.1 & Upload \& validation & UC-2.1 & documents/views.py & UT-08, UT-09, BB-04 \\ \hline
-FR-2.2 & Extraction, OCR, handwriting & UC-2.1 & pipeline/\allowbreak{}extract.py, ai/ocr.py & IT-01, EV-5 \\ \hline
+FR-2.2 & Extraction, OCR, handwriting & UC-2.1 & pipeline/\allowbreak{}extract.py, ai/ocr.py & IT-01, UT-57 -- UT-62, BB-16, EV-5 \\ \hline
 FR-2.3 & Classification & UC-2.1 & pipeline/\allowbreak{}understanding.py & IT-01 \\ \hline
 FR-2.4 & Chunking \& indexing & UC-2.1 & pipeline/chunking.py & UT-03, EV-2 \\ \hline
 FR-2.5 & Versions, comparison \& change summary & UC-2.2 & documents/views.py, pipeline/changes.py & UT-10, UT-36, UT-37, BB-05, BB-14 \\ \hline
@@ -660,7 +660,7 @@ FR-3.2 & Review queue & UC-3.2 & documents/views.py & UT-12, BB-07 \\ \hline
 FR-3.3 & Field history \& register & UC-3.1, 3.2 & documents/views.py & UT-11, BB-06 \\ \hline
 FR-3.4 & Policy compliance check & UC-3.3 & pipeline/policy.py & UT-32 -- UT-35, BB-13, EV-7 \\ \hline
 FR-4.1 & Query routing & UC-4.1--4.3, 4.5 & assistant/router.py & UT-14 -- UT-16, UT-38, UT-39, EV-4, EV-8 \\ \hline
-FR-4.2 & Answer engines & UC-4.1--4.3 & assistant/engine.py & UT-17, UT-24, UT-25, IT-02, IT-04, BB-08, BB-09 \\ \hline
+FR-4.2 & Answer engines & UC-4.1--4.3 & assistant/engine.py, check.py & UT-17, UT-24, UT-25, UT-48 -- UT-56, IT-02, IT-04, BB-08, BB-09, EV-6 \\ \hline
 FR-4.3 & Source viewing & UC-4.1, 4.3 & DocumentViewer.vue & BB-10 \\ \hline
 FR-4.4 & Query history & UC-4.4 & assistant/views.py & UT-18, BB-11 \\ \hline
 FR-4.5 & Comparison questions & UC-4.5 & assistant/compare.py & UT-38 -- UT-47, BB-15, EV-8 \\ \hline

@@ -146,9 +146,20 @@ LLM_MODEL = env('LLM_MODEL', 'openai/gpt-oss-20b')
 LLM_FALLBACK_PROVIDER = env('LLM_FALLBACK_PROVIDER', 'gemini')
 LLM_FALLBACK_MODEL = env('LLM_FALLBACK_MODEL', 'gemini-flash-lite-latest')
 VISION_PROVIDER = env('VISION_PROVIDER', 'gemini')
-VISION_MODEL = env('VISION_MODEL', 'gemini-2.5-flash')
-EMBEDDING_MODEL = env('EMBEDDING_MODEL', 'all-MiniLM-L6-v2')
+# Flash-Lite read real student handwriting more accurately than 2.5 Flash in our test (ml/train_ocr_router.py) and
+# its free tier allows far more pages per day; 2.5 Flash ran out after about 20 pages.
+VISION_MODEL = env('VISION_MODEL', 'gemini-flash-lite-latest')
+# Search model: the version fine-tuned on contracts (ml/train_embeddings.py) when it is present, otherwise the
+# general model it was trained from. Both make 384-number vectors; after switching, run `manage.py reembed`.
+FINETUNED_EMBEDDING_DIR = BASE_DIR / 'ml' / 'models' / 'embed-cuad-minilm'
+EMBEDDING_MODEL = env('EMBEDDING_MODEL', str(FINETUNED_EMBEDDING_DIR) if (FINETUNED_EMBEDDING_DIR / 'config.json').exists()
+                      else 'all-MiniLM-L6-v2')
 EMBEDDING_DIM = 384
+# Optional cross-encoder that re-orders the best search candidates. Off by default: it helped the general search
+# model but made results worse on top of the fine-tuned one (evaluation EV-2). Set e.g.
+# RERANK_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2 to turn it on.
+RERANK_MODEL = env('RERANK_MODEL', '')
+RERANK_CANDIDATES = int(env('RERANK_CANDIDATES', '30'))
 CLAUSE_MODEL_DIR = BASE_DIR / env('CLAUSE_MODEL_DIR', 'ml/models/clause-classifier')
 TESSERACT_CMD = env('TESSERACT_CMD', r'C:\Program Files\Tesseract-OCR\tesseract.exe')
 HANDWRITING_CONFIDENCE_THRESHOLD = float(env('HANDWRITING_CONFIDENCE_THRESHOLD', '70'))

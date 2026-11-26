@@ -110,6 +110,7 @@ On a GPU (Colab/Kaggle) drop `--train-limit` and raise `--epochs` for the best s
 | `python -m evaluation.eval_handwriting [--folder scans]` | Tesseract vs vision model CER/WER (synthetic set by default; pass real scans) |
 | `python -m evaluation.eval_policy` | Policy compliance check on 16 labelled cases against the demo Contracts Handbook |
 | `python -m evaluation.eval_compare` | Comparison questions: routing on 40 questions, and table correctness on the demo records |
+| `python ml/get_handwriting_data.py` then `python ml/train_ocr_router.py` | Real handwriting (SMHD pages, IAM lines): Tesseract vs vision model, and training / testing the page-routing rule |
 | `python -m evaluation.report` | Writes every result into **[docs/EVALUATION.md](docs/EVALUATION.md)** |
 
 Raw results are kept in `evaluation/results/*.json`.

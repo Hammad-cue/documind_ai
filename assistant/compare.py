@@ -119,7 +119,7 @@ def read_from_text(user, pending):
     blocks, passages = [], {}
     for n, (row, col, doc) in enumerate(pending, 1):
         query = f"{col['label']}: {FIELD_DESCRIPTIONS[col['key']]}" if col['kind'] == 'field' else col['label']
-        chunks = [h.chunk for h in retrieval.hybrid_search(user, query, [doc.id], k=2)]
+        chunks = [h.chunk for h in retrieval.hybrid_search(user, query, [doc.id], k=2, rerank=True)]
         passages[n] = chunks
         text = '\n---\n'.join(f'(page {c.page_start}) {c.text[:1500]}' for c in chunks) or '(no text)'
         blocks.append(f'[Q{n}] Document: {doc.title}\nPoint: {col["label"]}\nPassages:\n{text}')

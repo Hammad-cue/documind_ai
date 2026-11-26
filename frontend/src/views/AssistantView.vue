@@ -147,6 +147,30 @@
                    :class="q._streaming && 'streaming-caret'" :aria-busy="q._streaming ? 'true' : null"
                    v-html="render(q)" v-reveal="q._fresh" @click="onAnswerClick($event, q)" />
 
+              <!-- answer check: each cited statement compared with the passage it cites -->
+              <Transition name="rise">
+                <div v-if="q.plan?.check && !q._streaming" class="mt-4">
+                  <p v-if="!q.plan.check.unsupported.length" class="flex items-center gap-2 text-[13px] text-muted">
+                    <ShieldCheck :size="15" class="text-ok" aria-hidden="true" />
+                    Checked: {{ q.plan.check.checked === 1 ? 'the cited statement matches its source' : `all ${q.plan.check.checked} cited statements match their sources` }}.
+                  </p>
+                  <div v-else class="rounded-[14px] bg-warn-soft p-3.5 text-[13px] leading-relaxed text-ink-2">
+                    <div class="flex items-center gap-2 font-semibold text-warn">
+                      <TriangleAlert :size="15" aria-hidden="true" />
+                      {{ q.plan.check.unsupported.length }} of {{ q.plan.check.checked }} statements {{ q.plan.check.unsupported.length === 1 ? 'is' : 'are' }} not fully backed by the cited passage
+                    </div>
+                    <ul class="mt-2 space-y-2">
+                      <li v-for="(u, i) in q.plan.check.unsupported" :key="i">
+                        <span class="text-ink">“{{ u.text }}”</span>
+                        <span v-if="u.reason" class="block text-muted">{{ u.reason }}</span>
+                        <button v-for="sid in u.sources" :key="sid" type="button" class="link mr-2 text-xs"
+                                @click="openSource(q, sid)">Open source {{ sid }}</button>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </Transition>
+
               <!-- sources -->
               <div v-if="q.sources.length && q.intent !== 'LOOKUP' && q.intent !== 'COMPARE'" class="stagger mt-5 grid grid-cols-[minmax(0,1fr)] gap-2.5" :class="q.intent === 'SEARCH' ? 'sm:grid-cols-2' : ''">
                 <button v-for="s in visibleSources(q)" :key="s.id" type="button" :id="`src-${q.id}-${s.id}`"
@@ -251,7 +275,7 @@
 </template>
 
 <script setup>
-import { ArrowRight, ArrowUp, CalendarClock, Check, ChevronRight, Copy, FileSearch, FileText, Files, History, MessageSquare, ScrollText, Search, SquarePen, Table2, X } from '@lucide/vue'
+import { ArrowRight, ArrowUp, CalendarClock, Check, ChevronRight, Copy, FileSearch, FileText, Files, History, MessageSquare, ScrollText, Search, ShieldCheck, SquarePen, Table2, TriangleAlert, X } from '@lucide/vue'
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -378,7 +402,7 @@ function hiddenCount(q) {
 
 function planRows(plan) {
   const rows = {}
-  for (const k of ['intent', 'doc_type', 'party', 'field', 'fields', 'records', 'aspect', 'date_from', 'date_to', 'keywords', 'method', 'fallback']) {
+  for (const k of ['intent', 'doc_type', 'party', 'field', 'fields', 'records', 'aspect', 'context', 'date_from', 'date_to', 'keywords', 'method', 'fallback']) {
     const v = plan?.[k]
     if (Array.isArray(v) ? v.length : v) rows[k] = Array.isArray(v) ? v.join(', ') : v
   }
@@ -393,6 +417,11 @@ function render(q) {
     q.sources.some(s => s.id === +n)
       ? `<a href="#" data-cite="${n}" class="not-prose mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-soft px-1.5 align-[2px] text-[11px] font-bold text-accent no-underline hover:bg-accent/25">${n}</a>`
       : m)
+}
+
+function openSource(q, id) {
+  const s = q.sources.find(x => x.id === id)
+  if (s) open(s.document_id, s.page, s.snippet)
 }
 
 function onAnswerClick(e, q) {
@@ -445,6 +474,8 @@ async function ask(text) {
           entry.intent = ev.intent
           entry.plan = ev.plan
         }
+      } else if (ev.type === 'checking') {
+        entry._stage = 'Checking the answer against its sources'
       } else if (ev.type === 'sources') {
         entry.sources = ev.sources
         entry.results = ev.results

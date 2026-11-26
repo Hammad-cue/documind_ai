@@ -58,10 +58,14 @@ deadlines pass.
 
 A clause classifier was fine-tuned on the LEDGAR dataset (100 clause types) and the system was
 evaluated on the public CUAD contract dataset. Section-aware chunking with hybrid retrieval raised
-Hit@5 from 82.8\% (the previous fixed-size, semantic-only design) to 93.0\%; field extraction reached a
-micro-F1 of 75.9\% with 99.4\% of evidence quotes found word-for-word on the cited page. Calculating expiry dates from the start date and term raised expiry-date recall from 35.7\% to 64.3\%, and a second check on each value sends five times as many wrong values to human review. Combining the fine-tuned clause model with a TF-IDF model reached 88.5\% accuracy on 100 clause types, above both. The query router chose the correct path for 94\% of 100 labelled questions, and every answer to CUAD questions cited a passage containing the lawyers' answer, while all questions about absent clauses were answered with ``the documents do not say''. Records are
+Hit@5 from 82.8\% (the previous fixed-size, semantic-only design) to 93.0\%, and fine-tuning the search
+model on contracts raised the share of questions whose answer is the first result from 61.0\% to 70.1\% on
+unseen contracts; with more document context and an answer check, answers judged correct rose from 85\% to
+90.5\%. Field extraction reached a
+micro-F1 of 75.9\% with 99.4\% of evidence quotes found word-for-word on the cited page. Calculating expiry dates from the start date and term raised expiry-date recall from 35.7\% to 64.3\%, and a second check on each value sends five times as many wrong values to human review. Combining the fine-tuned clause model with a TF-IDF model reached 88.5\% accuracy on 100 clause types, above both. The query router chose the correct path for 94\% of 100 labelled questions, and every answer to CUAD questions cited a passage containing the lawyers' answer, while questions about absent clauses were answered with ``the documents do not say'' rather than with invented clauses. Records are
 also checked against the organization's own policies, each finding quoting the rule: on 16 labelled cases the
-check flagged every contract that broke a rule and raised no false issues. All 50
+check flagged every contract that broke a rule and raised no false issues. On 80 real, untidy handwritten pages the vision model's character
+error rate was 13.3\%, against 49.4\% for Tesseract. All 65
 automated tests, which include the full role and access-level matrix, pass, and the whole system was
 deployed and tested with Docker Compose on a clean database.
 

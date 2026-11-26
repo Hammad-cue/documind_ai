@@ -189,9 +189,25 @@ def main():
         lines += ['_not run yet_', '']
 
     # 5. handwriting
-    h = load('handwriting_real') or load('handwriting_synthetic')
+    real = load('handwriting_real')
     lines += ['## 5. Handwriting recognition', '']
+    if real and 'readers' in real:
+        r = real['readers']
+        lines += [f"Real handwriting, vision model `{real['vision_model']}` (see `ml/train_ocr_router.py`). "
+                  'Character / word error rate, lower is better.', '',
+                  '| Data | Tesseract CER | Tesseract WER | Vision CER | Vision WER |', '|---|---:|---:|---:|---:|',
+                  f"| SMHD, {r['smhd_pages']['pages']} student pages | {pct(r['smhd_pages']['tesseract_cer'])} | {pct(r['smhd_pages']['tesseract_wer'])} | "
+                  f"{pct(r['smhd_pages']['vision_cer'])} | {pct(r['smhd_pages']['vision_wer'])} |",
+                  f"| IAM, {r['iam_lines']['lines']} lines | {pct(r['iam_lines']['tesseract_cer'])} | {pct(r['iam_lines']['tesseract_wer'])} | "
+                  f"{pct(r['iam_lines']['vision_cer'])} | {pct(r['iam_lines']['vision_wer'])} |", '',
+                  'Page routing (80 handwritten + 40 generated printed scans, 5-fold cross-validation):', '',
+                  '| Rule | Mean CER | Pages over 10% | Vision calls |', '|---|---:|---:|---:|']
+        for name, s in real['routing'].items():
+            lines.append(f"| {name} | {pct(s['mean_cer'])} | {s['pages_over_10pct']} | {s['vision_calls']} |")
+        lines += ['', f"Learned rule adopted: {'yes' if real['router'].get('adopted') else 'no (the fixed rule is kept)'}.", '']
+    h = load('handwriting_synthetic')
     if h:
+        lines += ['Synthetic handwriting-style fonts (earlier sanity check):', '']
         s = h['summary']
         lines += [f"Dataset: {s['dataset']} ({s['images']} pages). Character / word error rate — lower is better.", '',
                   '| Reader | CER | WER | Time per page |', '|---|---:|---:|---:|',
@@ -201,6 +217,34 @@ def main():
         if 'synthetic' in s['dataset']:
             lines += ['> Synthetic set (handwriting-style fonts). Real handwriting is harder: rerun with real scans via '
                       '`python -m evaluation.eval_handwriting --folder <scans>` before quoting these numbers.', '']
+    else:
+        lines += ['_not run yet_', '']
+
+    # 4b. fine-tuned search model and re-ranking
+    base, tuned = load('retrieval_cuad_rerank'), load('retrieval_cuad_finetuned')
+    lines += ['## 4b. Fine-tuned search model and re-ranking (60 unseen CUAD contracts, 344 questions)', '']
+    if base and tuned:
+        lines += ['| Search | Hit@1 | Hit@3 | Hit@5 | MRR@10 |', '|---|---:|---:|---:|---:|']
+        for label, res in (('general model', base), ('fine-tuned model', tuned)):
+            for mode, name in (('dense', 'Semantic only'), ('hybrid', 'Hybrid'), ('hybrid+rerank', 'Hybrid + re-ranker')):
+                v = res['results']['structure']['modes'][mode]
+                lines.append(f"| {name}, {label} | {pct(v['hit@1'])} | {pct(v['hit@3'])} | {pct(v['hit@5'])} | {v['mrr@10']:.3f} |")
+        lines += ['', 'The system uses hybrid search with the fine-tuned model; the re-ranker is off because it lowers the '
+                  'fine-tuned results.', '']
+    else:
+        lines += ['_not run yet_', '']
+
+    q = load('answers_cuad_quality')
+    lines += ['## 4c. Answers with more context and the answer check (same 31 CUAD questions as 3c)', '']
+    if q:
+        s = q['summary']
+        lines += ['| Measure | Result |', '|---|---:|',
+                  f"| Answer judged correct | {pct(s['answer_correct_rate'])} |",
+                  f"| At least one cited passage contains the lawyers' span | {pct(s['citation_hit_rate'])} |",
+                  f"| Says \"not in the document\" when absent (automatic rule) | {pct(s['abstention_rate_when_absent'])} |",
+                  f"| Wrongly says \"not in the document\" when present | {pct(s['wrongly_abstained_when_present'])} |",
+                  f"| Answer check flagged the wrong answers | {s['check_flagged_wrong_answers']} |",
+                  f"| Answer check flagged answers the judge accepted | {s['check_flagged_right_answers']} |", '']
     else:
         lines += ['_not run yet_', '']
 

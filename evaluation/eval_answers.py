@@ -58,7 +58,8 @@ def ask(user, doc, contract, category, answerable, pause):
     base = {'contract': contract['title'], 'category': category, 'answerable': answerable}
     time.sleep(pause)
     try:
-        answer, sources, _ = run_knowledge(user, {'keywords': q}, q, [doc.id])
+        plan = {'keywords': q}
+        answer, sources, _ = run_knowledge(user, plan, q, [doc.id])
     except Exception as exc:
         return {**base, 'error': str(exc)[:200]}
     if answer.startswith(LLM_DOWN):   # the engine degrades to "passages only" instead of raising
@@ -66,6 +67,11 @@ def ask(user, doc, contract, category, answerable, pause):
     cited = {int(n) for n in re.findall(r'\[(\d{1,2})\]', answer)}
     cited_chunks = Chunk.objects.filter(id__in=[s['chunk_id'] for s in sources if s['id'] in cited])
     row = {**base, 'answer': answer[:600], 'cited': len(cited), 'abstained': bool(ABSTAIN.search(answer))}
+    chk = plan.get('check')       # the answer check: cited statements not backed by their passage
+    row['check_checked'] = chk['checked'] if chk else 0
+    row['check_flagged'] = len(chk['unsupported']) if chk else 0
+    row['check_notes'] = chk['unsupported'] if chk else []
+    row['context'] = plan.get('context', 'passages')
     if answerable:
         spans = contract['gold'][category]
         row['citation_hit'] = any(contains_answer(ch.text, spans) for ch in cited_chunks)
@@ -96,6 +102,11 @@ def summarize(rows, n):
         'answers_with_citations': rate(ans, 'cited'),
         'abstention_rate_when_absent': rate(unans, 'abstained'),
         'wrongly_abstained_when_present': rate(ans, 'abstained'),
+        'answers_checked': sum(bool(r.get('check_checked')) for r in ok),
+        'check_flagged_wrong_answers': f"{sum(bool(r.get('check_flagged')) for r in judged if r.get('correct') is False)}"
+                                       f"/{sum(r.get('correct') is False for r in judged)}",
+        'check_flagged_right_answers': f"{sum(bool(r.get('check_flagged')) for r in judged if r.get('correct'))}"
+                                       f"/{sum(bool(r.get('correct')) for r in judged)}",
     }
 
 
@@ -106,6 +117,7 @@ def main():
     ap.add_argument('--seed', type=int, default=21)
     ap.add_argument('--pause', type=float, default=6.0)
     ap.add_argument('--retry-failed', action='store_true', help='re-ask only the failed questions of the saved run')
+    ap.add_argument('--name', default='answers_cuad', help='results file name')
     args = ap.parse_args()
     rng = random.Random(args.seed)
 
@@ -115,7 +127,7 @@ def main():
     Membership.objects.update_or_create(user=user, defaults={'organization': org, 'role': Role.ADMIN})
 
     if args.retry_failed:
-        saved = json.loads((RESULTS / 'answers_cuad.json').read_text(encoding='utf-8'))
+        saved = json.loads((RESULTS / f'{args.name}.json').read_text(encoding='utf-8'))
         rows, n = saved['rows'], saved['summary']['contracts']
         by_title = {c['title']: c for c in cuad.sample(n, args.seed)}
         todo = sorted({r['contract'] for r in rows if failed(r)})
@@ -148,7 +160,7 @@ def main():
 
     summary = summarize(rows, n)
     print(summary)
-    save('answers_cuad', {'summary': summary, 'rows': rows})
+    save(args.name, {'summary': summary, 'rows': rows})
 
 
 if __name__ == '__main__':

@@ -10,7 +10,7 @@ from ai import llm
 from documents.models import Chunk, Document, RecordField
 from documents.schema import DOC_TYPE_ALIASES, FIELD_LABELS, FIELD_PHRASES, FIELD_TYPES
 
-from . import compare, retrieval, router
+from . import check, compare, retrieval, router
 
 NOT_FOUND = "I couldn't find anything about that in the documents you have access to."
 
@@ -114,22 +114,72 @@ in one or two sentences, mention what related information they do contain (with 
 with general knowledge, and do not present a related clause as if it answered the question."""
 
 
+WHOLE_RECORD_CHARS = 14000     # a record shorter than this is given to the model whole (about 3,500 tokens)
+SECTION_CHARS = 3000           # a passage is extended with the rest of its section up to this length
+
+
+def whole_record(hits, document_ids):
+    """When the question is about one short record (the only selected document, or the clear top match), return
+    all its chunks in order, so the model reads the whole record instead of fragments. Otherwise None."""
+    top_docs = {h.chunk.version.document_id for h in hits[:3]}
+    if document_ids and len(set(document_ids)) == 1:
+        target = next((h.chunk.version for h in hits if h.chunk.version.document_id == document_ids[0]), None)
+    elif len(top_docs) == 1:
+        target = hits[0].chunk.version
+    else:
+        return None
+    if target is None or target.document.kind != Document.Kind.RECORD:
+        return None
+    chunks = list(Chunk.objects.filter(version=target).select_related('version__document').order_by('sequence'))
+    if not chunks or sum(len(c.text) for c in chunks) > WHOLE_RECORD_CHARS:
+        return None
+    return chunks
+
+
+def with_section(hits):
+    """Each passage plus the rest of its own section when the section was split over several chunks, so a rule
+    is not cut off from its exceptions. Returns the text to show the model for each hit."""
+    wanted = {(h.chunk.version_id, h.chunk.sequence + d) for h in hits for d in (-1, 1)}
+    near = {(c.version_id, c.sequence): c for c in Chunk.objects.filter(
+        version_id__in={v for v, _ in wanted}, sequence__in={s for _, s in wanted})}
+    texts = []
+    for h in hits:
+        c, text = h.chunk, h.chunk.text
+        if c.section_path:
+            prev, nxt = near.get((c.version_id, c.sequence - 1)), near.get((c.version_id, c.sequence + 1))
+            if prev and prev.section_path == c.section_path and len(prev.text) + len(text) <= SECTION_CHARS:
+                text = prev.text + '\n' + text
+            if nxt and nxt.section_path == c.section_path and len(nxt.text) + len(text) <= SECTION_CHARS:
+                text = text + '\n' + nxt.text
+        texts.append(text)
+    return texts
+
+
 def prepare_knowledge(user, plan, text, document_ids):
-    """Retrieve the passages and build the prompt. Returns (sources, messages, ready_answer):
-    ready_answer is set when no LLM call is needed (nothing found, or no LLM configured)."""
-    hits = retrieval.hybrid_search(user, plan.get('keywords') or text, document_ids, k=8)
+    """Retrieve the passages and build the prompt. Returns (sources, messages, ready_answer, texts):
+    ready_answer is set when no LLM call is needed (nothing found, or no LLM configured); texts maps each source
+    id to the passage text the model saw (used by the answer check)."""
+    hits = retrieval.hybrid_search(user, plan.get('keywords') or text, document_ids, k=8, rerank=True)
     if not hits:
-        return [], None, NOT_FOUND
+        return [], None, NOT_FOUND, {}
+    record = whole_record(hits, document_ids) if llm.is_configured() else None
+    if record:
+        # the whole short record, in reading order; every chunk is a numbered source
+        hits = [retrieval.Hit(c, 0.0, None, None) for c in record]
+        texts = [c.text for c in record]
+        plan['context'] = f'whole record ({len(record)} passages)'
+    else:
+        texts = with_section(hits)
     sources = [_source_from_hit(i + 1, h) for i, h in enumerate(hits)]
     if not llm.is_configured():
         top = sources[0]
-        return sources, None, f"Most relevant passage, from **{top['document_title']}** (page {top['page']}) [1]:\n\n> {top['snippet'][:500]}"
+        return sources, None, f"Most relevant passage, from **{top['document_title']}** (page {top['page']}) [1]:\n\n> {top['snippet'][:500]}", {}
     context = '\n\n'.join(
-        f"[{s['id']}] {s['document_title']} — {s['section'] or 'text'} (page {s['page']})\n{h.chunk.text}"
-        for s, h in zip(sources, hits))
+        f"[{s['id']}] {s['document_title']} — {s['section'] or 'text'} (page {s['page']})\n{t}"
+        for s, t in zip(sources, texts))
     messages = [{'role': 'system', 'content': SYSTEM_PROMPT},
                 {'role': 'user', 'content': f'SOURCES:\n{context}\n\nQUESTION: {text}'}]
-    return sources, messages, None
+    return sources, messages, None, {s['id']: t for s, t in zip(sources, texts)}
 
 
 def llm_unavailable(exc):
@@ -137,13 +187,14 @@ def llm_unavailable(exc):
 
 
 def run_knowledge(user, plan, text, document_ids):
-    sources, messages, ready = prepare_knowledge(user, plan, text, document_ids)
+    sources, messages, ready, texts = prepare_knowledge(user, plan, text, document_ids)
     if ready is not None:
         return ready, sources, []
     try:
         answer = llm.chat(messages, max_tokens=1000, temperature=0.1, deadline=35)
     except llm.LLMError as exc:
         return llm_unavailable(exc), sources, []
+    plan['check'] = check.check_answer(answer, texts)
     return answer, sources, []
 
 
@@ -322,7 +373,7 @@ def _answer_events(user, text, document_ids=None, history=None):
         intent = 'KNOWLEDGE'
         yield {'type': 'plan', 'intent': intent, 'plan': plan}
 
-    sources, messages, ready = prepare_knowledge(user, plan, text, document_ids)
+    sources, messages, ready, texts = prepare_knowledge(user, plan, text, document_ids)
     yield {'type': 'sources', 'sources': sources, 'results': []}
     if ready is not None:
         parts = [ready]
@@ -337,4 +388,8 @@ def _answer_events(user, text, document_ids=None, history=None):
             note = llm_unavailable(exc) if not parts else '\n\n_(The answer was cut off because the language model stopped responding.)_'
             parts.append(note)
             yield {'type': 'delta', 'text': note}
-    yield {'type': 'final', 'intent': intent, 'plan': plan, 'answer': ''.join(parts).strip(), 'sources': sources, 'results': []}
+    answer_text = ''.join(parts).strip()
+    if ready is None and parts and not answer_text.startswith('The language model is unavailable'):
+        yield {'type': 'checking'}
+        plan['check'] = check.check_answer(answer_text, texts)
+    yield {'type': 'final', 'intent': intent, 'plan': plan, 'answer': answer_text, 'sources': sources, 'results': []}
