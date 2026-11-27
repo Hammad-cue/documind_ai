@@ -28,7 +28,7 @@ services:
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
       CORS_ORIGINS: http://localhost:8080
       APP_URL: http://localhost:8080
-    command: sh -c "python manage.py migrate --noinput && gunicorn backend.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 120"
+    command: sh -c "python manage.py migrate --noinput && python manage.py createcachetable && gunicorn backend.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 120"
     volumes: [media:/app/media, models:/app/ml/models, hf-cache:/data/hf-cache]
     depends_on: { db: { condition: service_healthy } }
     restart: unless-stopped
@@ -60,7 +60,7 @@ services:
     depends_on: { backend: { condition: service_healthy } }
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost/"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]   # 127.0.0.1: "localhost" resolves to IPv6, which nginx does not listen on
       interval: 30s
       timeout: 5s
       retries: 3

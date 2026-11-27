@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+import re
 
 from django.core.cache import cache
 from django.db.models import Q
@@ -107,6 +108,7 @@ def run_lookup(user, plan, document_ids):
 
 SYSTEM_PROMPT = """You are the research assistant of an organization's legal records system.
 Answer ONLY from the numbered sources provided. After every factual statement cite its source like [1] or [2][3].
+Cite only the numbers of the sources listed below; section or clause numbers inside a source are not citations.
 Quote short exact wording for legal provisions when useful. Be concise and well structured (use short
 paragraphs or bullet points). You provide information from documents, not legal advice.
 If the sources do not contain the answer, begin your reply with exactly "The documents do not say" and then,
@@ -115,7 +117,9 @@ with general knowledge, and do not present a related clause as if it answered th
 
 
 WHOLE_RECORD_CHARS = 14000     # a record shorter than this is given to the model whole (about 3,500 tokens)
-SECTION_CHARS = 3000           # a passage is extended with the rest of its section up to this length
+SECTION_CHARS = 3000           # a passage is extended with the rest of its section up to this length ...
+CONTEXT_CHARS = 14000          # ... while all passages together stay under this (about 3,500 tokens): the free
+                               # Groq tier allows 8,000 tokens a minute, and larger prompts made the next question wait
 
 
 def whole_record(hits, document_ids):
@@ -143,14 +147,16 @@ def with_section(hits):
     near = {(c.version_id, c.sequence): c for c in Chunk.objects.filter(
         version_id__in={v for v, _ in wanted}, sequence__in={s for _, s in wanted})}
     texts = []
+    room = CONTEXT_CHARS - sum(len(h.chunk.text) for h in hits)   # best passages are extended first
     for h in hits:
         c, text = h.chunk, h.chunk.text
         if c.section_path:
             prev, nxt = near.get((c.version_id, c.sequence - 1)), near.get((c.version_id, c.sequence + 1))
-            if prev and prev.section_path == c.section_path and len(prev.text) + len(text) <= SECTION_CHARS:
-                text = prev.text + '\n' + text
-            if nxt and nxt.section_path == c.section_path and len(nxt.text) + len(text) <= SECTION_CHARS:
-                text = text + '\n' + nxt.text
+            for other, before in ((prev, True), (nxt, False)):
+                if (other and other.section_path == c.section_path and len(other.text) + len(text) <= SECTION_CHARS
+                        and len(other.text) <= room):
+                    text = other.text + '\n' + text if before else text + '\n' + other.text
+                    room -= len(other.text)
         texts.append(text)
     return texts
 
@@ -191,11 +197,16 @@ def run_knowledge(user, plan, text, document_ids):
     if ready is not None:
         return ready, sources, []
     try:
-        answer = llm.chat(messages, max_tokens=1000, temperature=0.1, deadline=35)
+        answer = normalize_citations(llm.chat(messages, max_tokens=1000, temperature=0.1, deadline=35))
     except llm.LLMError as exc:
         return llm_unavailable(exc), sources, []
     plan['check'] = check.check_answer(answer, texts)
     return answer, sources, []
+
+
+def normalize_citations(text):
+    """Models sometimes write citations with full-width brackets, 【3】; the app and the answer check expect [3]."""
+    return re.sub(r'【\s*(\d{1,2})\s*】', r'[\1]', text or '')
 
 
 # ---------------- SEARCH ----------------
@@ -388,7 +399,7 @@ def _answer_events(user, text, document_ids=None, history=None):
             note = llm_unavailable(exc) if not parts else '\n\n_(The answer was cut off because the language model stopped responding.)_'
             parts.append(note)
             yield {'type': 'delta', 'text': note}
-    answer_text = ''.join(parts).strip()
+    answer_text = normalize_citations(''.join(parts).strip())
     if ready is None and parts and not answer_text.startswith('The language model is unavailable'):
         yield {'type': 'checking'}
         plan['check'] = check.check_answer(answer_text, texts)

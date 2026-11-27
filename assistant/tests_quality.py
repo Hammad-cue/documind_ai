@@ -55,6 +55,17 @@ class AnswerCheckTests(TestCase):
              mock.patch.object(check.llm, 'chat_json', side_effect=ValueError('bad reply')):
             self.assertIsNone(check.check_answer('Notice is 30 days [1].', texts))
 
+    def test_a_citation_to_a_source_that_does_not_exist_is_reported(self):
+        texts = {1: 'Coercion is the committing of any act forbidden by the Penal Code.', 2: 'Consent is free when not caused by coercion.'}
+        with mock.patch.object(check.llm, 'is_configured', return_value=False):    # no model needed for this
+            out = check.check_answer('Coercion is defined in the Act [1][15].', texts)
+        self.assertEqual(out['checked'], 1)
+        self.assertIn('[15]', out['unsupported'][0]['reason'])
+
+    def test_full_width_citations_are_normalized(self):
+        self.assertEqual(engine.normalize_citations('Fraud is defined in section 17【3】 and 【 4 】.'),
+                         'Fraud is defined in section 17[3] and [4].')
+
     def test_nothing_to_check_without_citations(self):
         self.assertIsNone(check.check_answer('The documents do not say.', {1: 'x'}))
 

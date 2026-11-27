@@ -24,3 +24,6 @@ Thumbs.db
 .DS_Store
 staticfiles/
 evaluation/logs/
+
+# Local backups of trained models (copy these off the laptop)
+backups/

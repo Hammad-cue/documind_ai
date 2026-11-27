@@ -10,6 +10,7 @@ Demo users (password = DEMO_PASSWORD env var, default below):
 """
 import hashlib
 import os
+from pathlib import Path
 
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
@@ -224,4 +225,10 @@ class Command(BaseCommand):
         for title, filename, content in extras:
             if not Document.objects.filter(organization=org, title=title).exists():
                 self.add_document(org, title, filename, content(), Document.Access.ORG, legal, None, False, manager)
+        # the law book the demo asks about (public statute text, 65 pages), kept in demo_data/
+        act = Path(__file__).resolve().parents[3] / 'demo_data' / 'Contract Act 1872.pdf'
+        admin = User.objects.filter(username='demo_admin').first()
+        if act.exists() and not Document.objects.filter(organization=org, title='Contract Act 1872').exists():
+            self.add_document(org, 'Contract Act 1872', act.name, act.read_bytes(), Document.Access.ORG, None,
+                              Document.Kind.REFERENCE, False, admin)
 

@@ -387,7 +387,7 @@ const greeting = computed(() => {
 
 /** Knowledge answers: show the passages the answer actually cites; the rest on request. */
 function citedIds(q) {
-  return new Set([...(q.answer || '').matchAll(/\[(\d{1,2})\]/g)].map(m => +m[1]))
+  return new Set([...(q.answer || '').matchAll(/[[【](\d{1,2})[\]】]/g)].map(m => +m[1]))
 }
 function visibleSources(q) {
   if (q.intent === 'SEARCH') return q.sources.slice(0, 8)
@@ -413,7 +413,8 @@ function planRows(plan) {
 function render(q) {
   const html = DOMPurify.sanitize(marked.parse(q.answer || ''))
   if (q.intent !== 'KNOWLEDGE' && q.intent !== 'COMPARE') return html
-  return html.replace(/\[(\d{1,2})\]/g, (m, n) =>
+  // [3] or the full-width 【3】 some models write while the answer is still streaming
+  return html.replace(/[[【](\d{1,2})[\]】]/g, (m, n) =>
     q.sources.some(s => s.id === +n)
       ? `<a href="#" data-cite="${n}" class="not-prose mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-soft px-1.5 align-[2px] text-[11px] font-bold text-accent no-underline hover:bg-accent/25">${n}</a>`
       : m)

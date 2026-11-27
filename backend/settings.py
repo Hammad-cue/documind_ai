@@ -172,3 +172,9 @@ EMAIL_BACKEND = env('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBac
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', 'DocuMind <noreply@documind.local>')
 # When True, uploads are processed inside the request (tests / demos without a worker)
 PROCESS_INLINE = env_bool('PROCESS_INLINE', False)
+
+# Answer and change-summary cache in the database: shared by every web worker process and the management commands
+# (so `manage.py demo_check --warm` warms what the web server serves) and kept across restarts.
+# Created with `manage.py createcachetable` (the Docker start command runs it).
+CACHES = {'default': {'BACKEND': 'django.core.cache.backends.db.DatabaseCache', 'LOCATION': 'documind_cache',
+                      'OPTIONS': {'MAX_ENTRIES': 5000}}}

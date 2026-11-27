@@ -51,9 +51,14 @@ def claims(answer):
 def check_answer(answer, texts):
     """texts: {source id: the passage text the model saw}. Returns {'checked', 'unsupported': [...]}, or None
     when there is nothing to check or the check could not run (the answer is shown either way)."""
-    found = [c for c in claims(answer) if all(i in texts for i in c['sources'])]
+    every = claims(answer)
+    # a citation to a source that was never given (e.g. a section number written as [15]) is wrong by itself
+    wrong_ids = [{'text': c['text'][:400], 'sources': c['sources'], 'verdict': 'not_supported',
+                  'reason': f"Cites source {', '.join(f'[{i}]' for i in c['sources'] if i not in texts)}, which is not one "
+                            f"of the {len(texts)} sources given."} for c in every if any(i not in texts for i in c['sources'])]
+    found = [c for c in every if all(i in texts for i in c['sources'])]
     if not found or not llm.is_configured():
-        return None
+        return {'checked': len(wrong_ids), 'unsupported': wrong_ids} if wrong_ids else None
     used = sorted({i for c in found for i in c['sources']})
     passages = '\n\n'.join(f'[{i}] {texts[i][:2500]}' for i in used)
     statements = '\n'.join(f"[S{n}] {c['text']}  (cites {', '.join(f'[{i}]' for i in c['sources'])})"
@@ -74,10 +79,16 @@ STATEMENTS:
 
 Return JSON: {{"results": [{{"id": "S1", "verdict": "supported|partly|not_supported",
 "reason": "for partly/not_supported: what the passage actually says, in one short sentence"}}]}}"""
+    # The check runs on the second provider when one is configured: a different model checks the answer (more
+    # independent), and the answering model's per-minute token quota is left for the next question.
+    from django.conf import settings
+    fb = settings.LLM_FALLBACK_PROVIDER
+    route = ({'provider': fb, 'model': settings.LLM_FALLBACK_MODEL}
+             if fb and fb != settings.LLM_PROVIDER and llm.is_configured(fb) else {})
     try:
-        out = llm.chat_json([{'role': 'user', 'content': prompt}], max_tokens=900, temperature=0.0, deadline=25)
+        out = llm.chat_json([{'role': 'user', 'content': prompt}], max_tokens=900, temperature=0.0, deadline=25, **route)
     except Exception:          # the check is an extra: if it cannot run, the answer is still shown
-        return None
+        return {'checked': len(wrong_ids), 'unsupported': wrong_ids} if wrong_ids else None
     results = out if isinstance(out, list) else (out.get('results') or []) if isinstance(out, dict) else []
     verdicts = {}
     for r in results:
@@ -94,4 +105,4 @@ Return JSON: {{"results": [{{"id": "S1", "verdict": "supported|partly|not_suppor
         if verdict in ('partly', 'not_supported'):
             unsupported.append({'text': c['text'][:400], 'sources': c['sources'], 'verdict': verdict,
                                 'reason': str(r.get('reason') or '')[:300]})
-    return {'checked': len(found), 'unsupported': unsupported}
+    return {'checked': len(found) + len(wrong_ids), 'unsupported': wrong_ids + unsupported}
