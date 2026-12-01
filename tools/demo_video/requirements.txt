@@ -1,0 +1,4 @@
+# Only for making the demo video; install in a separate environment, not the app's venv.
+playwright==1.65.2
+imageio-ffmpeg==0.8.1
+edge-tts

@@ -41,6 +41,14 @@ class RoutingTests(SimpleTestCase):
         self.assertEqual(chat.call_count, 2)
         self.assertGreater(chat.call_args.kwargs['max_tokens'], 4000)
 
+    def test_a_slow_vision_page_has_a_time_limit(self):
+        from PIL import Image
+        with mock.patch.object(ocr.llm, 'chat', return_value='text') as chat:
+            ocr.llm.vision_transcribe(Image.new('RGB', (40, 40), 'white'))
+        kwargs = chat.call_args.kwargs
+        self.assertLessEqual(kwargs['timeout'], 30)       # a stuck request is cut and retried quickly
+        self.assertLessEqual(kwargs['deadline'], 90)      # the page gives up in time; Tesseract's text is kept
+
     def test_gemini_2_5_thinking_is_turned_off_for_transcription(self):
         sent = {}
 

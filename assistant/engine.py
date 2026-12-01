@@ -205,8 +205,22 @@ def run_knowledge(user, plan, text, document_ids):
 
 
 def normalize_citations(text):
-    """Models sometimes write citations with full-width brackets, 【3】; the app and the answer check expect [3]."""
-    return re.sub(r'【\s*(\d{1,2})\s*】', r'[\1]', text or '')
+    """Put citations in the form the app and the answer check expect.
+
+    - Full-width brackets, 【3】, become [3]; narrow and non-breaking spaces become ordinary spaces.
+    - A line holding only citations with short labels, such as "[2] Explanation 2; [6] Explanation 2", is moved to
+      the end of the statement above it as plain markers, "[2][6]": the source list already names each section,
+      and a label line shown on its own reads like a statement (the answer check used to judge it as one)."""
+    text = check.plain_spaces(re.sub(r'【\s*(\d{1,2})\s*】', r'[\1]', text or ''))
+    out = []
+    for line in text.split('\n'):
+        prev = next((j for j in range(len(out) - 1, -1, -1) if out[j].strip()), None)
+        if prev is not None and check.is_cite_line(line) and not check.table_cells(out[prev]):
+            ids = dict.fromkeys(re.findall(r'\[(\d{1,2})\]', line))
+            out[prev] = out[prev].rstrip() + ' ' + ''.join(f'[{i}]' for i in ids)
+            continue
+        out.append(line)
+    return '\n'.join(out)
 
 
 # ---------------- SEARCH ----------------

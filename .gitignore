@@ -27,3 +27,8 @@ evaluation/logs/
 
 # Local backups of trained models (copy these off the laptop)
 backups/
+
+# Demo video work files (frames, voice clips, timeline); the finished video goes in backups/
+tools/demo_video/out/
+tools/demo_video/studio/public/
+tools/demo_video/studio/src/data.json

@@ -13,18 +13,53 @@ from ai import llm
 
 MAX_CLAIMS = 10
 CITE = re.compile(r'\[(\d{1,2})\]')
+BULLET = re.compile(r'^\s*(?:[-*•]|\d+[.)])\s+')
+
+
+def plain_spaces(text):
+    """Models sometimes write narrow or non-breaking spaces (U+202F, U+00A0); treat them as ordinary spaces."""
+    return (text or '').replace(' ', ' ').replace(' ', ' ')
+
+
+def is_cite_line(line):
+    """True for a line holding only citations, each possibly followed by a short label such as a section number:
+    "[3]", "[2][6]", "[2] 25; [6] 25", "[2] Explanation 2; [6] Explanation 2", "[5] (g)–(h)". Such a line
+    belongs to the statement above it; it is not a statement itself."""
+    s = BULLET.sub('', plain_spaces(line)).strip()
+    if not CITE.match(s):
+        return False
+    labels = [p.strip(' .,;:') for p in CITE.split(s)[2::2]]
+    # a label is a reference (it has a number or a bracketed letter), never a short statement such as "Void."
+    return all(not p or (len(p) <= 32 and len(p.split()) <= 4 and re.search(r'[\d(]', p)) for p in labels)
+
+
+def table_cells(line):
+    """The cells of a markdown table row, or None if the line is not a table row. A separator row gives []."""
+    s = line.strip()
+    if not s.startswith('|'):
+        return None
+    cells = [c.strip() for c in s.strip('|').split('|')]
+    return [] if all(re.fullmatch(r':?-{2,}:?', c) or not c for c in cells) else cells
 
 
 def claims(answer):
-    """Statements that cite a source: each sentence or bullet with its [n] markers removed, plus the cited ids."""
+    """Statements that cite a source: each sentence or bullet with its [n] markers removed, plus the cited ids.
+    A table row is one statement, its cells joined with ': ' (the row's label and what it says)."""
     out, lead, uncited = [], '', ''
-    for raw in (answer or '').splitlines():
-        bullet = bool(re.match(r'^\s*(?:[-*•]|\d+[.)])\s+', raw))
+    for raw in plain_spaces(answer).splitlines():
+        cells = table_cells(raw)
+        if cells is not None:
+            ids = sorted({int(n) for n in CITE.findall(raw)})
+            text = ': '.join(t for t in (CITE.sub('', c).replace('**', '').strip(' ,;') for c in cells) if t)
+            if ids and len(text) > 12:
+                out.append({'text': re.sub(r'\s{2,}', ' ', text), 'sources': ids})
+            lead = uncited = ''
+            continue
+        bullet = bool(BULLET.match(raw))
         line = re.sub(r'^\s*(?:[-*•]|\d+[.)])\s*', '', raw).strip()
         if not line:
             continue
-        only_cites = not re.sub(r'\s*\[\d{1,2}\]', '', line).strip(' .,;')
-        if only_cites:
+        if is_cite_line(line):
             # citations on a line of their own belong to the statement just above them
             if uncited:
                 out.append({'text': uncited, 'sources': sorted({int(n) for n in CITE.findall(line)})})

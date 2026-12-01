@@ -66,6 +66,36 @@ class AnswerCheckTests(TestCase):
         self.assertEqual(engine.normalize_citations('Fraud is defined in section 17【3】 and 【 4 】.'),
                          'Fraud is defined in section 17[3] and [4].')
 
+    def test_citation_lines_with_section_labels_belong_to_the_statement_above(self):
+        # as the model wrote it for the demo question, with narrow no-break spaces
+        answer = ('- The Act also clarifies that consent freely given is not void merely because the consideration '
+                  'is inadequate.  \n  [2] Explanation 2; [6] Explanation 2  \n\n'
+                  '- An agreement not enforceable by law is void.  \n  [5] (g)–(h)')
+        self.assertEqual([(c['text'], c['sources']) for c in check.claims(answer)],
+                         [('The Act also clarifies that consent freely given is not void merely because the '
+                           'consideration is inadequate.', [2, 6]),
+                          ('An agreement not enforceable by law is void.', [5])])
+        fixed = engine.normalize_citations(answer)
+        self.assertIn('is inadequate. [2][6]\n', fixed)
+        self.assertIn('is void. [5]', fixed)
+        self.assertNotIn('Explanation', fixed)
+
+    def test_a_short_statement_after_a_citation_is_not_taken_for_a_label(self):
+        self.assertFalse(check.is_cite_line('[2] Void.'))
+        self.assertTrue(check.is_cite_line('[2] 25; [6] 25'))
+        self.assertEqual(engine.normalize_citations('Such an agreement is void.\n[2] Void.'),
+                         'Such an agreement is void.\n[2] Void.')
+
+    def test_a_table_row_is_one_statement_without_its_cell_borders(self):
+        answer = ('| Basis | Provision |\n|---|---|\n'
+                  '| **Consent caused by coercion** | “The agreement is a contract voidable at the option of the '
+                  'party whose consent was so caused.” [8] |')
+        self.assertEqual(check.claims(answer),
+                         [{'text': 'Consent caused by coercion: “The agreement is a contract voidable at the option '
+                                   'of the party whose consent was so caused.”', 'sources': [8]}])
+        # a citation line is never merged into a table row
+        self.assertEqual(engine.normalize_citations('| a | b [1] |\n[2] 25'), '| a | b [1] |\n[2] 25')
+
     def test_nothing_to_check_without_citations(self):
         self.assertIsNone(check.check_answer('The documents do not say.', {1: 'x'}))
 

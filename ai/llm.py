@@ -278,10 +278,19 @@ def vision_transcribe(image, instructions=None):
         {'type': 'text', 'text': prompt},
         {'type': 'image_url', 'image_url': {'url': data_url}},
     ]}]
-    text = chat(messages, provider=settings.VISION_PROVIDER, model=settings.VISION_MODEL,
-                temperature=0.0, max_tokens=4000, timeout=120)
-    if not text.strip():
+    # A page normally takes 5-15 s. A stuck connection is cut after VISION_TIMEOUT and retried, and the page
+    # gives up after VISION_DEADLINE in total (the caller then keeps Tesseract's text), so one slow page cannot
+    # hold the worker for minutes (it once took 7 minutes with 120 s attempts and no overall limit).
+    started = time.monotonic()
+    text = chat(messages, provider=settings.VISION_PROVIDER, model=settings.VISION_MODEL, temperature=0.0,
+                max_tokens=4000, timeout=VISION_TIMEOUT, retries=3, deadline=VISION_DEADLINE)
+    left = VISION_DEADLINE - (time.monotonic() - started)
+    if not text.strip() and left > 10:
         # vision models occasionally return an empty reply for a page that clearly has text: ask once more
-        text = chat(messages, provider=settings.VISION_PROVIDER, model=settings.VISION_MODEL,
-                    temperature=0.0, max_tokens=6000, timeout=120)
+        text = chat(messages, provider=settings.VISION_PROVIDER, model=settings.VISION_MODEL, temperature=0.0,
+                    max_tokens=6000, timeout=min(VISION_TIMEOUT, left), retries=1, deadline=left)
     return text
+
+
+VISION_TIMEOUT = 30      # seconds for one vision request
+VISION_DEADLINE = 90     # seconds for one page, retries included

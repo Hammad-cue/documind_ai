@@ -14,3 +14,4 @@ ml/models/clause-classifier-cpu-10k
 docs
 evaluation/logs
 backups
+tools
