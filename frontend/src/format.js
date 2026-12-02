@@ -5,7 +5,25 @@ export const fmtSize = b => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `$
 /** ISO date strings (YYYY-MM-DD) shown as "12 Mar 2025"; anything else unchanged. */
 export const fmtValue = v => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? fmtDate(v + 'T00:00:00') : v)
 
-export const ACCESS_LABELS = { ORG: 'Everyone', DEPARTMENT: 'Department', RESTRICTED: 'Chosen people' }
+/** The server's username rule (accounts/security.py), checked as the person types. '' when fine. */
+export function usernameProblemOf(u) {
+  if (u.length < 3) return 'At least 3 characters.'
+  if (u.length > 30) return 'At most 30 characters.'
+  if (!/^[A-Za-z]/.test(u)) return 'Start with a letter.'
+  if (/\s/.test(u)) return 'No spaces.'
+  if (!/^[A-Za-z0-9._]+$/.test(u)) return 'Only letters, digits, dots and underscores.'
+  if (u.includes('..') || u.endsWith('.')) return 'No two dots in a row, and don’t end with a dot.'
+  return ''
+}
+
+/** A random temporary password an admin can hand over, e.g. "kepo-tavi-mure-sela-nobu" (24 characters). */
+export function makeTempPassword() {
+  const c = 'bdfghjklmnprstvz', v = 'aeiou'
+  const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n }
+  return Array.from({ length: 5 }, () => c[rnd(16)] + v[rnd(5)] + c[rnd(16)] + v[rnd(5)]).join('-')
+}
+
+export const ACCESS_LABELS ={ ORG: 'Everyone', DEPARTMENT: 'Department', RESTRICTED: 'Chosen people' }
 export const KIND_LABELS = { RECORD: 'Record', REFERENCE: 'Reference', UNKNOWN: 'Classifying…' }
 
 export const FIELD_OPTIONS = [

@@ -20,6 +20,10 @@
                     <span class="truncate font-semibold" :class="!m.is_active && 'text-muted line-through'">{{ m.full_name }}</span>
                     <span v-if="isMe(m)" class="shrink-0 rounded-full bg-black/5 px-2 py-0.5 text-[11px] font-medium text-muted">You</span>
                     <span v-if="!m.is_active" class="shrink-0 rounded-full bg-bad-soft px-2 py-0.5 text-[11px] font-medium text-bad">Cannot sign in</span>
+                    <span v-else-if="m.must_change_password" class="shrink-0 rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-medium text-warn"
+                          title="They must choose their own password at their next sign-in">Temporary password</span>
+                    <span v-if="m.two_factor" class="shrink-0 rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-medium text-ok"
+                          title="Signs in with a password and an authenticator code">Two-step</span>
                   </span>
                   <span class="block truncate text-[13px] text-muted">@{{ m.username }}<span v-if="m.job_title"> · {{ m.job_title }}</span></span>
                 </span>
@@ -34,6 +38,14 @@
                   <option value="">No department</option>
                   <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
                 </select>
+                <button type="button" :disabled="isMe(m)" :aria-label="`Reset ${m.full_name}'s password`"
+                        :title="isMe(m) ? 'Change your own password from your profile' : 'Set a temporary password'"
+                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-muted hover:bg-white/70 hover:text-ink disabled:opacity-30"
+                        @click="openReset(m)"><KeyRound :size="16" /></button>
+                <button type="button" :disabled="isMe(m)" :aria-label="`Remove ${m.full_name}`"
+                        :title="isMe(m) ? 'Delete your own account from your profile' : 'Remove from the organization'"
+                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-muted hover:bg-bad-soft hover:text-bad disabled:opacity-30"
+                        @click="removing = m; removeError = ''"><UserMinus :size="16" /></button>
                 <SwitchRoot :model-value="m.is_active" :disabled="isMe(m)" :aria-label="`${m.full_name} can sign in`"
                             :title="isMe(m) ? 'You cannot turn off your own access' : (m.is_active ? 'Can sign in — click to block' : 'Blocked — click to allow sign-in')"
                             class="relative h-6 w-11 shrink-0 rounded-full bg-black/15 transition data-[state=checked]:bg-ok disabled:cursor-not-allowed disabled:opacity-40"
@@ -71,32 +83,115 @@
       </div>
     </div>
 
-    <Modal :open="showAdd" title="Add a person" description="They can sign in with this username and temporary password." @close="showAdd = false">
+    <Modal :open="showAdd" title="Add a person" description="They sign in with this username and temporary password, then choose their own password." @close="showAdd = false">
       <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="addMember">
-        <div><label class="label" for="m-first">First name</label><input id="m-first" v-model="form.first_name" class="input" /></div>
-        <div><label class="label" for="m-last">Last name</label><input id="m-last" v-model="form.last_name" class="input" /></div>
-        <div><label class="label" for="m-user">Username</label><input id="m-user" v-model="form.username" class="input" required /></div>
-        <div><label class="label" for="m-email">Email</label><input id="m-email" v-model="form.email" type="email" class="input" /></div>
+        <div><label class="label" for="m-first">First name</label><input id="m-first" v-model.trim="form.first_name" class="input" /></div>
+        <div><label class="label" for="m-last">Last name</label><input id="m-last" v-model.trim="form.last_name" class="input" /></div>
+        <div>
+          <label class="label" for="m-user">Username</label>
+          <input id="m-user" v-model.trim="form.username" class="input" maxlength="30" required />
+          <p v-if="form.username && usernameProblemOf(form.username)" class="field-error">{{ usernameProblemOf(form.username) }}</p>
+        </div>
+        <div>
+          <label class="label" for="m-email">Email</label><input id="m-email" v-model.trim="form.email" type="email" class="input" />
+          <p class="mt-1.5 text-xs text-muted">Lets them reset a forgotten password themselves.</p>
+        </div>
         <div><label class="label" for="m-role">Role</label><select id="m-role" v-model="form.role" class="input"><option v-for="r in ROLES" :key="r.id" :value="r.id">{{ r.label }}</option></select></div>
         <div><label class="label" for="m-dept">Department</label><select id="m-dept" v-model="form.department" class="input"><option :value="null">None</option><option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option></select></div>
-        <div><label class="label" for="m-job">Job title</label><input id="m-job" v-model="form.job_title" class="input" /></div>
-        <div><label class="label" for="m-pass">Temporary password</label><input id="m-pass" v-model="form.password" type="text" class="input" required autocomplete="off" /></div>
+        <div><label class="label" for="m-job">Job title</label><input id="m-job" v-model.trim="form.job_title" class="input" /></div>
+        <div>
+          <label class="label" for="m-pass">Temporary password</label>
+          <div class="flex gap-2">
+            <input id="m-pass" v-model="form.password" type="text" class="input font-mono" required autocomplete="off" minlength="15" />
+            <button type="button" class="btn-ghost shrink-0" @click="form.password = makeTempPassword()">Generate</button>
+          </div>
+          <p class="mt-1.5 text-xs text-muted">At least 15 characters. Share it privately; they replace it at first sign-in.</p>
+        </div>
         <p v-if="addError" class="rounded-[14px] bg-bad-soft px-3.5 py-2.5 text-sm text-bad sm:col-span-2">{{ addError }}</p>
-        <div class="flex justify-end gap-2 pt-1 sm:col-span-2"><button type="button" class="btn-ghost" @click="showAdd = false">Cancel</button><button class="btn-primary">Add person</button></div>
+        <div class="flex justify-end gap-2 pt-1 sm:col-span-2"><button type="button" class="btn-ghost" @click="showAdd = false">Cancel</button>
+          <button class="btn-primary" :disabled="!!usernameProblemOf(form.username) || form.password.length < 15">Add person</button></div>
       </form>
+    </Modal>
+
+    <Modal :open="!!resetting" :title="`Reset ${resetting?.full_name}'s password`"
+           description="Set a temporary password. Their current sessions end, and they must choose their own password at their next sign-in." @close="resetting = null">
+      <form class="space-y-3" @submit.prevent="resetPassword">
+        <div>
+          <label class="label" for="rp-pass">Temporary password</label>
+          <div class="flex gap-2">
+            <input id="rp-pass" v-model="tempPassword" type="text" class="input font-mono" required autocomplete="off" minlength="15" />
+            <button type="button" class="btn-ghost shrink-0" @click="copyTemp">Copy</button>
+          </div>
+        </div>
+        <p v-if="resetError" class="rounded-[14px] bg-bad-soft px-3.5 py-2.5 text-sm text-bad">{{ resetError }}</p>
+        <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" @click="resetting = null">Cancel</button>
+          <button class="btn-primary" :disabled="tempPassword.length < 15">Set temporary password</button></div>
+        <div v-if="resetting?.two_factor" class="flex items-center justify-between gap-3 border-t border-line pt-3">
+          <p class="text-xs text-muted">Lost their phone and recovery codes? Turn off their two-step sign-in; if it's required, they set it up again.</p>
+          <button type="button" class="btn-ghost shrink-0" @click="resetTwoFactor">Reset two-step</button>
+        </div>
+      </form>
+    </Modal>
+
+    <Modal :open="!!removing" :title="`Remove ${removing?.full_name}?`" @close="removing = null"
+           description="Their account is deleted and they can no longer sign in. Documents they uploaded stay with the organization; the activity log keeps their name.">
+      <p v-if="removeError" class="rounded-[14px] bg-bad-soft px-3.5 py-2.5 text-sm text-bad">{{ removeError }}</p>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" class="btn-ghost" @click="removing = null">Cancel</button>
+        <button type="button" class="btn-danger" @click="removeMember">Remove {{ removing?.first_name || removing?.username }}</button></div>
     </Modal>
   </div>
 </template>
 
 <script setup>
-import { Plus, Trash2, UserPlus } from '@lucide/vue'
+import { KeyRound, Plus, Trash2, UserMinus, UserPlus } from '@lucide/vue'
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
 import { onMounted, reactive, ref } from 'vue'
 import api, { errorText } from '../api'
 import Modal from '../components/Modal.vue'
 import PageHeader from '../components/PageHeader.vue'
+import { makeTempPassword, usernameProblemOf } from '../format'
 import { session } from '../session'
 import { toast } from '../toast'
+
+const resetting = ref(null)
+const tempPassword = ref('')
+const resetError = ref('')
+function openReset(m) {
+  resetting.value = m
+  tempPassword.value = makeTempPassword()
+  resetError.value = ''
+}
+async function copyTemp() {
+  try { await navigator.clipboard.writeText(tempPassword.value); toast('Copied') } catch { /* clipboard blocked */ }
+}
+const removing = ref(null)
+const removeError = ref('')
+async function removeMember() {
+  removeError.value = ''
+  try {
+    await api.delete(`/org/members/${removing.value.id}/`)
+    toast(`${removing.value.full_name} removed`)
+    removing.value = null
+    load()
+  } catch (e) { removeError.value = errorText(e) }
+}
+async function resetTwoFactor() {
+  try {
+    const { data } = await api.post(`/org/members/${resetting.value.id}/reset-two-factor/`)
+    toast(data.detail)
+    resetting.value = null
+    load()
+  } catch (e) { resetError.value = errorText(e) }
+}
+async function resetPassword() {
+  resetError.value = ''
+  try {
+    const { data } = await api.post(`/org/members/${resetting.value.id}/reset-password/`, { password: tempPassword.value })
+    toast(data.detail)
+    resetting.value = null
+    load()
+  } catch (e) { resetError.value = errorText(e) }
+}
 
 const ROLES = [
   { id: 'ADMIN', label: 'Admin', desc: 'Sees every document, manages people and departments, reads the activity log.' },
@@ -128,7 +223,7 @@ async function addMember() {
   addError.value = ''
   try {
     await api.post('/org/members/', form)
-    toast(`${form.first_name || form.username} added`, { detail: 'They can sign in with the temporary password.' })
+    toast(`${form.first_name || form.username} added`, { detail: 'They sign in with the temporary password, then choose their own.' })
     Object.assign(form, { username: '', email: '', first_name: '', last_name: '', password: '', job_title: '' })
     showAdd.value = false
     load()

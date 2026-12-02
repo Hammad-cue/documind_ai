@@ -1,35 +1,46 @@
 import axios from 'axios'
 
-export const API_BASE = import.meta.env.VITE_API_BASE || 'http://127.0.0.1:8000/api'
+// Same origin as the app: Vite (development) and nginx (Docker) forward /api to Django.
+export const API_BASE = import.meta.env.VITE_API_BASE || '/api'
 
-const api = axios.create({ baseURL: API_BASE })
+/* Sessions: the short-lived access token lives only in this variable (never in localStorage, where any script on the
+   page could read it). The refresh token is an HttpOnly cookie the browser sends to /api/auth/ only. */
+let accessToken = null
+export const setAccess = t => { accessToken = t || null }
+export const hasAccess = () => !!accessToken
+try { localStorage.removeItem('access_token'); localStorage.removeItem('refresh_token') } catch { /* older versions */ }
+
+const api = axios.create({ baseURL: API_BASE, withCredentials: true })
 
 api.interceptors.request.use(config => {
-  const token = localStorage.getItem('access_token')
-  if (token) config.headers.Authorization = `Bearer ${token}`
+  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`
   return config
 })
 
 let refreshing = null
+/** Get a new access token from the session cookie. Resolves true if signed in. */
+export async function refreshSession() {
+  try {
+    refreshing = refreshing || axios.post(`${API_BASE}/auth/token/refresh/`, {}, { withCredentials: true })
+    const { data } = await refreshing
+    setAccess(data.access)
+    return true
+  } catch {
+    setAccess(null)
+    return false
+  } finally {
+    refreshing = null
+  }
+}
+
 api.interceptors.response.use(
   r => r,
   async error => {
     const original = error.config
-    const refresh = localStorage.getItem('refresh_token')
-    if (error.response?.status === 401 && refresh && !original._retried && !original.url.includes('/auth/token')) {
+    if (error.response?.status === 401 && hasAccess() && !original._retried && !original.url.includes('/auth/')) {
       original._retried = true
-      try {
-        refreshing = refreshing || axios.post(`${API_BASE}/auth/token/refresh/`, { refresh })
-        const { data } = await refreshing
-        localStorage.setItem('access_token', data.access)
-        return api(original)
-      } catch {
-        localStorage.removeItem('access_token')
-        localStorage.removeItem('refresh_token')
-        window.location.href = '/login'
-      } finally {
-        refreshing = null
-      }
+      if (await refreshSession()) return api(original)
+      window.location.href = '/login?notice=ended'    // idle too long, 12-hour limit, password changed, access removed
     }
     return Promise.reject(error)
   }
@@ -43,17 +54,10 @@ api.interceptors.response.use(
 export async function postStream(path, body, onEvent, retried = false) {
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('access_token') || ''}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken || ''}` },
     body: JSON.stringify(body),
   })
-  if (res.status === 401 && !retried && localStorage.getItem('refresh_token')) {
-    try {
-      refreshing = refreshing || axios.post(`${API_BASE}/auth/token/refresh/`, { refresh: localStorage.getItem('refresh_token') })
-      const { data } = await refreshing
-      localStorage.setItem('access_token', data.access)
-    } finally { refreshing = null }
-    return postStream(path, body, onEvent, true)
-  }
+  if (res.status === 401 && !retried && await refreshSession()) return postStream(path, body, onEvent, true)
   if (!res.ok || !res.body) {
     const err = new Error(`Request failed (${res.status})`)
     err.status = res.status

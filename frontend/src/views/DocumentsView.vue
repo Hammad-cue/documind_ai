@@ -2,8 +2,10 @@
   <div class="h-full overflow-y-auto scroll-thin">
     <div class="mx-auto max-w-[1180px] px-4 py-8 sm:px-6 lg:py-10">
       <PageHeader title="Documents" :subtitle="`Everything you can open in ${session.me?.organization.name}.`">
+        <button v-if="can('manage_org')" type="button" class="btn-ghost" @click="showArchived = true"><Archive :size="16" aria-hidden="true" /> Archived</button>
         <button v-if="can('upload')" type="button" class="btn-primary" @click="showUpload = true"><Plus :size="17" aria-hidden="true" /> Add document</button>
       </PageHeader>
+      <ArchivedDocuments :open="showArchived" @close="showArchived = false" @changed="load" />
 
       <div class="mt-7 flex flex-wrap items-center gap-3">
         <div class="glass-soft flex min-h-11 min-w-[240px] flex-1 items-center gap-2 rounded-[14px] px-3.5 sm:max-w-sm">
@@ -62,10 +64,11 @@
 </template>
 
 <script setup>
-import { BookOpen, Building2, FileText, Globe, Lock, PenLine, Plus, Search } from '@lucide/vue'
+import { Archive, BookOpen, Building2, FileText, Globe, Lock, PenLine, Plus, Search } from '@lucide/vue'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
+import ArchivedDocuments from '../components/ArchivedDocuments.vue'
 import PageHeader from '../components/PageHeader.vue'
 import Segmented from '../components/Segmented.vue'
 import StatusPill from '../components/StatusPill.vue'
@@ -84,6 +87,7 @@ const kind = ref('')
 const department = ref('')
 const loading = ref(true)
 const showUpload = ref(route.query.upload === '1')
+const showArchived = ref(false)
 let timer = null
 let poll = null
 

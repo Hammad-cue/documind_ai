@@ -211,6 +211,12 @@ class Command(BaseCommand):
     def add_extras(self, org):
         """Documents added after the first demo release; safe to run again (adds only what is missing)."""
         from django.utils import timezone
+        # DocuMind's own platform team: oversees every organization, belongs to none
+        if not User.objects.filter(username='demo_platform').exists():
+            User.objects.create_user(username='demo_platform', password=DEMO_PASSWORD, first_name='Platform',
+                                     last_name='Admin', email='demo_platform@example.com', is_staff=True,
+                                     is_superuser=True)
+            self.stdout.write('  added platform admin demo_platform')
         manager = User.objects.filter(username='demo_manager').first()
         legal = org.departments.filter(name='Legal').first()
         # the handbook's rules are what records are checked against

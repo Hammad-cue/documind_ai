@@ -21,6 +21,15 @@ class AuditEvent(models.Model):
         MEMBER_ADD = 'MEMBER_ADD'
         MEMBER_UPDATE = 'MEMBER_UPDATE'
         DEPARTMENT_CHANGE = 'DEPARTMENT_CHANGE'
+        LOGIN_FAILED = 'LOGIN_FAILED'
+        PASSWORD_CHANGE = 'PASSWORD_CHANGE'
+        PASSWORD_RESET = 'PASSWORD_RESET'
+        ORG_UPDATE = 'ORG_UPDATE'
+        TWO_FACTOR = 'TWO_FACTOR'
+        MEMBER_REMOVE = 'MEMBER_REMOVE'
+        ACCOUNT_DELETE = 'ACCOUNT_DELETE'
+        RESTORE = 'RESTORE'
+        DOCUMENT_DELETE = 'DOCUMENT_DELETE'
 
     organization = models.ForeignKey('accounts.Organization', on_delete=models.CASCADE, related_name='audit_events')
     actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='audit_events')

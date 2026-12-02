@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import api from './api'
+import api, { API_BASE, hasAccess, refreshSession, setAccess } from './api'
 
 export const session = reactive({
   me: null,
@@ -9,9 +9,12 @@ export const session = reactive({
   reviewCount: 0,    // fields waiting in the review queue
 })
 
+let tried = false
 export async function loadMe(force = false) {
   if (session.me && !force) return session.me
-  if (!localStorage.getItem('access_token')) return null
+  // after a page load only the HttpOnly cookie remains: ask it for an access token (once per page load)
+  if (!hasAccess() && (tried || !(await refreshSession()))) { tried = true; return null }
+  tried = true
   session.loading = true
   try {
     const { data } = await api.get('/auth/me/')
@@ -38,9 +41,17 @@ export async function loadReviewCount() {
   } catch { /* ignore */ }
 }
 
+/** Remember a new session after sign-in (the refresh cookie was set by the server). */
+export function startSession(access) {
+  setAccess(access)
+  tried = false
+}
+
 export function logout() {
-  localStorage.removeItem('access_token')
-  localStorage.removeItem('refresh_token')
+  // the server revokes the refresh token and clears the cookie
+  fetch(`${API_BASE}/auth/logout/`, { method: 'POST', credentials: 'include' }).catch(() => {})
+  setAccess(null)
+  tried = true
   session.me = null
   session.recent = []
   session.conversations = []

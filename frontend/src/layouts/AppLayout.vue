@@ -4,11 +4,11 @@
     <aside :class="['glass fixed inset-y-3 left-3 z-40 flex w-[248px] flex-col rounded-[26px] px-3.5 py-5 transition-transform duration-300 lg:static lg:inset-auto lg:translate-x-0',
                     open ? 'translate-x-0' : '-translate-x-[110%]']">
       <div class="flex items-center justify-between pr-0.5 pl-2">
-        <router-link to="/app/ask" @click="open = false"><Logo /></router-link>
-        <NotificationBell />
+        <router-link :to="me?.platform ? '/app/platform' : '/app/ask'" @click="open = false"><Logo /></router-link>
+        <NotificationBell v-if="!me?.platform" />
       </div>
 
-      <button type="button" class="glass-soft mt-6 flex min-h-10 items-center gap-2.5 rounded-[12px] px-3 text-left text-[13px] text-muted transition hover:bg-white/80 hover:text-ink"
+      <button v-if="!me?.platform" type="button" class="glass-soft mt-6 flex min-h-10 items-center gap-2.5 rounded-[12px] px-3 text-left text-[13px] text-muted transition hover:bg-white/80 hover:text-ink"
               @click="paletteOpen = true; open = false">
         <Search :size="15" aria-hidden="true" /><span class="flex-1 truncate">Search</span>
         <kbd class="rounded-md border border-line bg-white/70 px-1.5 py-px text-[11px]">{{ modKey }} K</kbd>
@@ -72,7 +72,7 @@
 </template>
 
 <script setup>
-import { CircleCheck, FileText, History, LogOut, Menu, Search, Table2, Users } from '@lucide/vue'
+import { Building2, CircleCheck, FileText, History, LogOut, Menu, Search, Table2, Users } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CommandPalette from '../components/CommandPalette.vue'
@@ -90,7 +90,7 @@ const modKey = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
 const activeIndex = computed(() => nav.value.findIndex(item => route.path.startsWith(item.to)))
 
 function onKey(e) {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !me.value?.platform) {
     e.preventDefault()
     paletteOpen.value = !paletteOpen.value
   }
@@ -98,19 +98,22 @@ function onKey(e) {
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
-const nav = computed(() => [
+const nav = computed(() => (me.value?.platform ? [
+  { to: '/app/platform', label: 'Organizations', icon: Building2 },
+] : [
   { to: '/app/ask', label: 'Ask', icon: Search },
   { to: '/app/documents', label: 'Documents', icon: FileText },
   { to: '/app/records', label: 'Records', icon: Table2 },
   me.value?.can.verify && { to: '/app/review', label: 'Review', icon: CircleCheck, badge: session.reviewCount || null },
   me.value?.can.manage_team && { to: '/app/team', label: 'Team & access', icon: Users },
   me.value?.can.view_audit && { to: '/app/audit', label: 'Activity log', icon: History },
-].filter(Boolean))
+  me.value?.can.manage_org && { to: '/app/organization', label: 'Organization', icon: Building2 },
+].filter(Boolean)))
 
 function signOut() {
   logout()
   router.push('/login')
 }
 
-onMounted(() => { loadRecent(); loadReviewCount() })
+onMounted(() => { if (!me.value?.platform) { loadRecent(); loadReviewCount() } })
 </script>

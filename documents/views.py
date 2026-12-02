@@ -3,6 +3,7 @@ import hashlib
 import mimetypes
 import os
 from datetime import timedelta
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -26,6 +27,7 @@ from ai import llm
 from audit.service import record
 
 from .access import can_edit, visible_documents
+from .forget import forget_document
 from .models import Document, DocumentVersion, FieldEdit, RecordField
 from .pipeline import changes, policy
 from .pipeline.queue import enqueue
@@ -213,13 +215,74 @@ class DocumentViewSet(ViewSet):
         return Response(DocumentDetailSerializer(doc, context={'request': request}).data)
 
     def destroy(self, request, pk=None):
-        """Records are never hard-deleted: they are archived and stay in the audit trail."""
+        """Archive: the document disappears for everyone. An admin can restore it, or delete it permanently from
+        the archived list (two steps, so nothing is lost by one wrong click)."""
         doc = self._get(pk)
         self._require_edit(doc)
-        doc.is_archived = True
-        doc.save(update_fields=['is_archived', 'updated_at'])
+        doc.is_archived, doc.archived_at, doc.archived_by = True, timezone.now(), request.user
+        doc.save(update_fields=['is_archived', 'archived_at', 'archived_by', 'updated_at'])
         record(request.user, AuditEvent.Action.ARCHIVE, doc, request)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    # ---- archived documents (admins): restore or delete permanently ----
+    def _require_admin(self):
+        if not self.request.user.membership.is_admin:
+            raise PermissionDenied('Only admins can see, restore or permanently delete archived documents.')
+
+    def _archived(self, pk):
+        return get_object_or_404(Document, pk=pk, is_archived=True,
+                                 organization_id=self.request.user.membership.organization_id)
+
+    @action(detail=False, methods=['get'])
+    def archived(self, request):
+        self._require_admin()
+        docs = Document.objects.filter(organization_id=request.user.membership.organization_id, is_archived=True) \
+            .select_related('archived_by', 'uploaded_by').annotate(version_count=Count('versions')) \
+            .order_by('-archived_at')
+        return Response([{
+            'id': d.id, 'title': d.title, 'doc_type': d.doc_type, 'kind': d.kind, 'versions': d.version_count,
+            'archived_at': d.archived_at, 'archived_by': d.archived_by.get_full_name() or d.archived_by.username
+            if d.archived_by else None,
+            'size': sum(v.file_size for v in d.versions.all()),
+        } for d in docs])
+
+    @action(detail=True, methods=['post'])
+    def restore(self, request, pk=None):
+        self._require_admin()
+        doc = self._archived(pk)
+        if Document.objects.filter(organization_id=doc.organization_id, title__iexact=doc.title,
+                                   is_archived=False).exists():
+            raise ValidationError({'title': f'A document named "{doc.title}" exists now. Rename that one first.'})
+        doc.is_archived, doc.archived_at, doc.archived_by = False, None, None
+        doc.save(update_fields=['is_archived', 'archived_at', 'archived_by', 'updated_at'])
+        record(request.user, AuditEvent.Action.RESTORE, doc, request)
+        return Response({'detail': f'"{doc.title}" is back for everyone who could open it.'})
+
+    @action(detail=True, methods=['post'], url_path='delete-permanently')
+    def delete_permanently(self, request, pk=None):
+        """Remove an archived document for good: every version, its files, text, facts and search passages. The
+        activity log keeps a line saying it was deleted, by whom and when."""
+        self._require_admin()
+        doc = self._archived(pk)
+        if ' '.join(str(request.data.get('confirm_title', '')).split()).lower() != doc.title.lower():
+            raise ValidationError({'confirm_title': 'Type the document’s title exactly as shown.'})
+        files = [v.file.name for v in doc.versions.all() if v.file]
+        title, versions = doc.title, len(files)
+        with transaction.atomic():
+            # its words also live in saved and cached answers and cached change summaries: remove those too
+            forgotten = forget_document(doc)
+            record(request.user, AuditEvent.Action.DOCUMENT_DELETE, None, request, label=title,
+                   document_id=doc.pk, versions=versions, **forgotten)
+            doc.delete()
+
+        def remove_files():
+            for name in files:
+                try:
+                    (Path(settings.MEDIA_ROOT) / name).unlink(missing_ok=True)
+                except OSError:
+                    pass
+        transaction.on_commit(remove_files)
+        return Response({'detail': f'"{title}" and its {versions} version(s) were deleted permanently.'})
 
     # ---- versions (history type 2) ----
     @action(detail=True, methods=['get', 'post'])

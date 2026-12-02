@@ -16,3 +16,5 @@ whitenoise==6.11.0
 transformers==5.5.0
 scikit-learn==1.8.0
 joblib==1.5.3
+cryptography==46.0.7
+segno==1.6.6

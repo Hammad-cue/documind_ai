@@ -467,7 +467,7 @@ async function saveSettings() {
 }
 
 async function archive() {
-  if (!confirm('Archive this document? It disappears for everyone but stays in the activity log.')) return
+  if (!confirm('Archive this document? It disappears for everyone. An admin can restore it, or delete it permanently, from Documents → Archived.')) return
   await api.delete(`/documents/${doc.value.id}/`)
   toast('Document archived', { tone: 'info' })
   router.push('/app/documents')

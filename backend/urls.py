@@ -3,10 +3,13 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.static import serve
 from rest_framework.routers import DefaultRouter
-from rest_framework_simplejwt.views import TokenRefreshView
 
 from backend.health import health
-from accounts.views import DepartmentViewSet, LoginView, MemberViewSet, MeView, RegisterOrganizationView
+from accounts.platform import PlatformEventListView, PlatformOrganizationListView, PlatformOrganizationView
+from accounts.views import (DepartmentViewSet, LoginView, LogoutView, MemberViewSet, SessionRefreshView, MeView, OrganizationView, PasswordChangeView,
+                            PasswordCheckView, PasswordResetConfirmView, PasswordResetRequestView, RecoveryCodesView,
+                            RegisterOrganizationView, TwoFactorDisableView, TwoFactorEnableView, TwoFactorSetupView,
+                            TwoFactorVerifyView)
 from assistant.views import AskStreamView, AskView, ConversationDetailView, ConversationListView
 from audit.views import AuditListView
 from notifications.views import NotificationListView, NotificationReadView
@@ -24,8 +27,24 @@ urlpatterns = [
     # auth
     path('api/auth/register-organization/', RegisterOrganizationView.as_view()),
     path('api/auth/token/', LoginView.as_view()),
-    path('api/auth/token/refresh/', TokenRefreshView.as_view()),
+    path('api/auth/token/refresh/', SessionRefreshView.as_view()),
+    path('api/auth/logout/', LogoutView.as_view()),
     path('api/auth/me/', MeView.as_view()),
+    path('api/auth/password/change/', PasswordChangeView.as_view()),
+    path('api/auth/password/check/', PasswordCheckView.as_view()),
+    path('api/auth/password/reset/', PasswordResetRequestView.as_view()),
+    path('api/auth/password/reset/confirm/', PasswordResetConfirmView.as_view()),
+    path('api/auth/two-factor/', TwoFactorSetupView.as_view()),
+    path('api/auth/two-factor/enable/', TwoFactorEnableView.as_view()),
+    path('api/auth/two-factor/disable/', TwoFactorDisableView.as_view()),
+    path('api/auth/two-factor/recovery-codes/', RecoveryCodesView.as_view()),
+    path('api/auth/two-factor/verify/', TwoFactorVerifyView.as_view()),
+    # the organization (its admins) and the platform (DocuMind staff)
+    path('api/org/', OrganizationView.as_view()),
+    path('api/platform/organizations/', PlatformOrganizationListView.as_view()),
+    path('api/platform/organizations/<int:pk>/', PlatformOrganizationView.as_view()),
+    path('api/platform/organizations/<int:pk>/<str:op>/', PlatformOrganizationView.as_view()),
+    path('api/platform/events/', PlatformEventListView.as_view()),
     # records
     path('api/records/', RecordListView.as_view()),
     path('api/records/review-queue/', ReviewQueueView.as_view()),

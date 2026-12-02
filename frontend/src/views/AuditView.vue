@@ -31,7 +31,7 @@
               <span class="ml-1 text-ink-2">{{ (ACTION_LABEL[e.action] || e.action).toLowerCase() }}</span>
               <router-link v-if="e.target_type === 'Document'" :to="`/app/documents/${e.target_id}`" class="link ml-1">{{ e.target_label }}</router-link>
               <span v-else-if="e.action === 'SEARCH'" class="ml-1 font-medium">“{{ e.target_label }}”</span>
-              <span v-else-if="e.target_label && e.action !== 'LOGIN'" class="ml-1 font-medium">{{ e.target_label }}</span>
+              <span v-else-if="e.target_label && !SELF_ACTIONS.includes(e.action)" class="ml-1 font-medium">{{ e.target_label }}</span>
               <span v-if="details(e)" class="mt-0.5 block truncate text-[13px] text-muted">{{ details(e) }}</span>
               <span class="mt-0.5 block text-xs text-muted sm:hidden">{{ fmtDateTime(e.created_at) }}</span>
             </span>
@@ -52,7 +52,7 @@
 </template>
 
 <script setup>
-import { Activity, Archive, Check, ChevronLeft, ChevronRight, Download, Eye, FilePlus, Layers, LogIn, Lock, Pencil, RotateCw, Search, UserPlus, UserRound, Users } from '@lucide/vue'
+import { Activity, Archive, Building2, Check, ChevronLeft, ChevronRight, Download, Eye, FilePlus, KeyRound, Layers, LogIn, Lock, Pencil, RotateCcw, RotateCw, Search, ShieldAlert, ShieldCheck, Trash2, UserMinus, UserPlus, UserRound, Users } from '@lucide/vue'
 import { onMounted, reactive, ref } from 'vue'
 import api from '../api'
 import PageHeader from '../components/PageHeader.vue'
@@ -60,11 +60,21 @@ import { fmtDateTime, fmtValue } from '../format'
 
 const ACTION_LABEL = { LOGIN: 'Signed in', UPLOAD: 'Uploaded', NEW_VERSION: 'Uploaded a new version of', VIEW: 'Opened', DOWNLOAD: 'Downloaded',
   SEARCH: 'Asked', FIELD_EDIT: 'Corrected a fact in', FIELD_VERIFY: 'Verified a fact in', UPDATE_DOCUMENT: 'Edited', ACCESS_CHANGE: 'Changed access to',
-  ARCHIVE: 'Archived', REPROCESS: 'Reprocessed', MEMBER_ADD: 'Added', MEMBER_UPDATE: 'Updated', DEPARTMENT_CHANGE: 'Changed department' }
+  ARCHIVE: 'Archived', REPROCESS: 'Reprocessed', MEMBER_ADD: 'Added', MEMBER_UPDATE: 'Updated', DEPARTMENT_CHANGE: 'Changed department',
+  LOGIN_FAILED: 'Failed to sign in (wrong password)', PASSWORD_CHANGE: 'Changed their password',
+  PASSWORD_RESET: 'Used password reset',
+  ORG_UPDATE: 'Changed the organization’s settings:', TWO_FACTOR: 'Changed two-step sign-in for', MEMBER_REMOVE: 'Removed',
+  ACCOUNT_DELETE: 'Deleted their own account', RESTORE: 'Restored', DOCUMENT_DELETE: 'Permanently deleted' }
 const ICON = { LOGIN: LogIn, UPLOAD: FilePlus, NEW_VERSION: Layers, VIEW: Eye, DOWNLOAD: Download, SEARCH: Search, FIELD_EDIT: Pencil,
-  FIELD_VERIFY: Check, ACCESS_CHANGE: Lock, ARCHIVE: Archive, REPROCESS: RotateCw, MEMBER_ADD: UserPlus, MEMBER_UPDATE: Users }
+  FIELD_VERIFY: Check, ACCESS_CHANGE: Lock, ARCHIVE: Archive, REPROCESS: RotateCw, MEMBER_ADD: UserPlus, MEMBER_UPDATE: Users,
+  LOGIN_FAILED: ShieldAlert, PASSWORD_CHANGE: KeyRound, PASSWORD_RESET: KeyRound, ORG_UPDATE: Building2,
+  TWO_FACTOR: ShieldCheck, MEMBER_REMOVE: UserMinus, ACCOUNT_DELETE: UserMinus, RESTORE: RotateCcw, DOCUMENT_DELETE: Trash2 }
 const TONE = { ACCESS_CHANGE: 'bg-bad-soft text-bad', ARCHIVE: 'bg-bad-soft text-bad', DOWNLOAD: 'bg-warn-soft text-warn',
+  LOGIN_FAILED: 'bg-bad-soft text-bad', PASSWORD_RESET: 'bg-warn-soft text-warn', MEMBER_REMOVE: 'bg-bad-soft text-bad',
+  ACCOUNT_DELETE: 'bg-bad-soft text-bad', DOCUMENT_DELETE: 'bg-bad-soft text-bad', TWO_FACTOR: 'bg-ok-soft text-ok',
   FIELD_VERIFY: 'bg-ok-soft text-ok', FIELD_EDIT: 'bg-accent-soft text-accent', SEARCH: 'bg-accent-soft text-accent', UPLOAD: 'bg-violet-soft text-violet', NEW_VERSION: 'bg-violet-soft text-violet' }
+
+const SELF_ACTIONS = ['LOGIN', 'LOGIN_FAILED', 'PASSWORD_CHANGE', 'PASSWORD_RESET', 'ACCOUNT_DELETE']   // the person is the target
 
 const rows = ref([])
 const actions = ref([])

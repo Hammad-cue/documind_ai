@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.postgres',
     'rest_framework',
+    'rest_framework_simplejwt.token_blacklist',   # revoked refresh tokens (sign-out, rotation)
     'corsheaders',
     'accounts',
     'documents',
@@ -89,12 +90,21 @@ DATABASES = {
     }
 }
 
+# Passwords follow NIST SP 800-63B rev. 4 (see accounts/security.py): length plus a blocklist of common and
+# context-specific passwords, no composition rules, no expiry. 15 characters is NIST's minimum when the password
+# is the only sign-in factor.
+PASSWORD_MIN_LENGTH = int(env('PASSWORD_MIN_LENGTH', '15'))
 AUTH_PASSWORD_VALIDATORS = [
-    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+     'OPTIONS': {'min_length': PASSWORD_MIN_LENGTH}},
+    {'NAME': 'accounts.security.MaximumLengthValidator', 'OPTIONS': {'max_length': 128}},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'accounts.security.ContextWordsValidator'},
 ]
+PASSWORD_RESET_TIMEOUT = 3600            # reset links work for one hour
+LOGIN_LOCKOUT_ATTEMPTS = 10              # failed sign-ins in a row before an account is paused (NIST: at most 100)
+LOGIN_LOCKOUT_SECONDS = 15 * 60
 
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Asia/Karachi'
@@ -113,12 +123,14 @@ MAX_PAGES = int(env('MAX_PAGES', '300'))
 DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_MB * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 
-# CORS: only the Vite dev server
+# The browser app reaches the API on its own origin (Vite proxies /api in development, nginx in Docker), so the
+# session cookie stays same-site. CORS is kept for tools that call the API from the Vite port directly.
 CORS_ALLOWED_ORIGINS = [o.strip() for o in env('CORS_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',')]
+CORS_ALLOW_CREDENTIALS = True
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'accounts.authentication.DocuMindJWTAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
@@ -131,12 +143,28 @@ REST_FRAMEWORK = {
         'user': '600/hour',
         'anon': '60/hour',
         'assistant': env('ASSISTANT_RATE', '20/min'),
+        'login': env('LOGIN_RATE', '20/min'),                 # per address, on top of the per-account lockout
+        'password_reset': env('PASSWORD_RESET_RATE', '10/hour'),
+        'password_check': '60/min',
+        'session': '120/min',
     },
 }
 
+# Sessions (NIST SP 800-63B, AAL2 reauthentication): a short access token kept only in the page's memory, and a
+# refresh token in an HttpOnly cookie that page scripts cannot read. The session ends after SESSION_IDLE_MINUTES
+# without activity or SESSION_MAX_HOURS after sign-in, whichever comes first. Each refresh replaces the refresh token
+# and revokes the old one; signing out revokes it too.
+SESSION_IDLE_MINUTES = int(env('SESSION_IDLE_MINUTES', '30'))
+SESSION_MAX_HOURS = int(env('SESSION_MAX_HOURS', '12'))
+REFRESH_COOKIE_NAME = 'documind_session'
+REFRESH_COOKIE_PATH = '/api/auth/'
+REFRESH_COOKIE_SECURE = env_bool('REFRESH_COOKIE_SECURE', not DEBUG)
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(hours=8),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+    'REFRESH_TOKEN_LIFETIME': timedelta(minutes=SESSION_IDLE_MINUTES),
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'TOKEN_REFRESH_SERIALIZER': 'accounts.authentication.DocuMindTokenRefreshSerializer',
 }
 
 # ---- AI / processing configuration ----
